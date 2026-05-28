@@ -1,7 +1,7 @@
 {
   "name": "security-guidance",
   "version": "2.0.0",
-  "description": "Security review for Claude-generated code. Pattern-based warnings on edits, LLM-powered diff review on Stop, and an agentic commit reviewer that catches injection, XSS, SSRF, hardcoded secrets, and 25+ other vulnerability classes.",
+  "description": "Review bảo mật cho code do Claude tạo. Cảnh báo dựa trên pattern khi chỉnh sửa, review diff bằng LLM khi dừng, và reviewer commit agentic phát hiện injection, XSS, SSRF, secret hardcode, và 25+ loại lỗ hổng khác.",
   "author": {
     "name": "David Dworken",
     "email": "dworken@anthropic.com"

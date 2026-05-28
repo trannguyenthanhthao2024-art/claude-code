@@ -1,5 +1,5 @@
 {
-  "description": "Explanatory mode hook that adds educational insights instructions",
+  "description": "Hook chế độ giải thích - thêm hướng dẫn kiến thức giáo dục vào phiên làm việc",
   "hooks": {
     "SessionStart": [
       {

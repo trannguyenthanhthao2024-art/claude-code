@@ -1,7 +1,7 @@
 {
   "name": "hookify",
   "version": "0.1.0",
-  "description": "Easily create hooks to prevent unwanted behaviors by analyzing conversation patterns",
+  "description": "Dễ dàng tạo hook để ngăn hành vi không mong muốn bằng cách phân tích mẫu hội thoại",
   "author": {
     "name": "Daisy Hollman",
     "email": "daisy@anthropic.com"

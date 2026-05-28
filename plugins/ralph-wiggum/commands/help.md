@@ -1,126 +1,134 @@
 ---
-description: "Explain Ralph Wiggum technique and available commands"
+description: "Giải thích kỹ thuật Ralph Wiggum và các lệnh có sẵn"
 ---
 
-# Ralph Wiggum Plugin Help
+<!--
+  GIẢI THÍCH:
+  File này định nghĩa lệnh /help cho plugin Ralph Wiggum.
+  Khi người dùng gõ /help, Claude sẽ đọc nội dung bên dưới
+  và giải thích cho người dùng.
+-->
 
-Please explain the following to the user:
+# Trợ giúp Plugin Ralph Wiggum
 
-## What is the Ralph Wiggum Technique?
+Hãy giải thích nội dung sau cho người dùng:
 
-The Ralph Wiggum technique is an iterative development methodology based on continuous AI loops, pioneered by Geoffrey Huntley.
+## Kỹ thuật Ralph Wiggum là gì?
 
-**Core concept:**
+Kỹ thuật Ralph Wiggum là phương pháp phát triển lặp dựa trên vòng lặp AI liên tục, được tiên phong bởi Geoffrey Huntley.
+
+**Khái niệm cốt lõi:**
 ```bash
+# Vòng lặp vô hạn: đưa cùng prompt cho Claude liên tục
 while :; do
   cat PROMPT.md | claude-code --continue
 done
 ```
 
-The same prompt is fed to Claude repeatedly. The "self-referential" aspect comes from Claude seeing its own previous work in the files and git history, not from feeding output back as input.
+Cùng một prompt được đưa cho Claude lặp đi lặp lại. Khía cạnh "tự tham chiếu" đến từ việc Claude nhìn thấy công việc trước đó trong file và lịch sử Git, KHÔNG phải từ việc đưa output làm input.
 
-**Each iteration:**
-1. Claude receives the SAME prompt
-2. Works on the task, modifying files
-3. Tries to exit
-4. Stop hook intercepts and feeds the same prompt again
-5. Claude sees its previous work in the files
-6. Iteratively improves until completion
+**Mỗi lần lặp:**
+1. Claude nhận CÙNG prompt
+2. Làm việc trên tác vụ, sửa đổi file
+3. Cố thoát
+4. Stop hook chặn và đưa cùng prompt lại
+5. Claude thấy công việc trước đó trong file
+6. Cải thiện lặp đi lặp lại cho đến khi hoàn thành
 
-The technique is described as "deterministically bad in an undeterministic world" - failures are predictable, enabling systematic improvement through prompt tuning.
+Kỹ thuật được mô tả là "xấu một cách xác định trong thế giới không xác định" - thất bại có thể dự đoán, cho phép cải thiện có hệ thống qua điều chỉnh prompt.
 
-## Available Commands
+## Các lệnh có sẵn
 
-### /ralph-loop <PROMPT> [OPTIONS]
+### /ralph-loop <PROMPT> [TÙY CHỌN]
 
-Start a Ralph loop in your current session.
+Bắt đầu vòng lặp Ralph trong phiên hiện tại.
 
-**Usage:**
+**Cách dùng:**
 ```
-/ralph-loop "Refactor the cache layer" --max-iterations 20
-/ralph-loop "Add tests" --completion-promise "TESTS COMPLETE"
+/ralph-loop "Refactor lớp cache" --max-iterations 20
+/ralph-loop "Thêm test" --completion-promise "TEST HOÀN THÀNH"
 ```
 
-**Options:**
-- `--max-iterations <n>` - Max iterations before auto-stop
-- `--completion-promise <text>` - Promise phrase to signal completion
+**Tùy chọn:**
+- `--max-iterations <n>` - Số lần lặp tối đa trước khi tự dừng
+- `--completion-promise <text>` - Cụm từ hứa báo hiệu hoàn thành
 
-**How it works:**
-1. Creates `.claude/.ralph-loop.local.md` state file
-2. You work on the task
-3. When you try to exit, stop hook intercepts
-4. Same prompt fed back
-5. You see your previous work
-6. Continues until promise detected or max iterations
+**Cách hoạt động:**
+1. Tạo file trạng thái `.claude/.ralph-loop.local.md`
+2. Bạn làm việc trên tác vụ
+3. Khi bạn cố thoát, stop hook chặn
+4. Cùng prompt được đưa lại
+5. Bạn thấy công việc trước đó
+6. Tiếp tục cho đến khi phát hiện promise hoặc đạt max iterations
 
 ---
 
 ### /cancel-ralph
 
-Cancel an active Ralph loop (removes the loop state file).
+Hủy vòng lặp Ralph đang hoạt động (xóa file trạng thái).
 
-**Usage:**
+**Cách dùng:**
 ```
 /cancel-ralph
 ```
 
-**How it works:**
-- Checks for active loop state file
-- Removes `.claude/.ralph-loop.local.md`
-- Reports cancellation with iteration count
+**Cách hoạt động:**
+- Kiểm tra file trạng thái vòng lặp
+- Xóa `.claude/.ralph-loop.local.md`
+- Báo cáo hủy với số lần lặp
 
 ---
 
-## Key Concepts
+## Khái niệm chính
 
-### Completion Promises
+### Completion Promises (Lời hứa hoàn thành)
 
-To signal completion, Claude must output a `<promise>` tag:
-
-```
-<promise>TASK COMPLETE</promise>
-```
-
-The stop hook looks for this specific tag. Without it (or `--max-iterations`), Ralph runs infinitely.
-
-### Self-Reference Mechanism
-
-The "loop" doesn't mean Claude talks to itself. It means:
-- Same prompt repeated
-- Claude's work persists in files
-- Each iteration sees previous attempts
-- Builds incrementally toward goal
-
-## Example
-
-### Interactive Bug Fix
+Để báo hiệu hoàn thành, Claude phải xuất tag `<promise>`:
 
 ```
-/ralph-loop "Fix the token refresh logic in auth.ts. Output <promise>FIXED</promise> when all tests pass." --completion-promise "FIXED" --max-iterations 10
+<promise>TÁC VỤ HOÀN THÀNH</promise>
 ```
 
-You'll see Ralph:
-- Attempt fixes
-- Run tests
-- See failures
-- Iterate on solution
-- In your current session
+Stop hook tìm tag cụ thể này. Không có nó (hoặc `--max-iterations`), Ralph chạy vô hạn.
 
-## When to Use Ralph
+### Cơ chế Tự tham chiếu
 
-**Good for:**
-- Well-defined tasks with clear success criteria
-- Tasks requiring iteration and refinement
-- Iterative development with self-correction
-- Greenfield projects
+"Vòng lặp" không có nghĩa Claude nói chuyện với chính nó. Nó có nghĩa:
+- Cùng prompt được lặp lại
+- Công việc của Claude tồn tại trong file
+- Mỗi lần lặp thấy các lần thử trước
+- Xây dựng tăng dần hướng tới mục tiêu
 
-**Not good for:**
-- Tasks requiring human judgment or design decisions
-- One-shot operations
-- Tasks with unclear success criteria
-- Debugging production issues (use targeted debugging instead)
+## Ví dụ
 
-## Learn More
+### Sửa bug tương tác
 
-- Original technique: https://ghuntley.com/ralph/
+```
+/ralph-loop "Sửa logic refresh token trong auth.ts. Xuất <promise>ĐÃ SỬA</promise> khi tất cả test pass." --completion-promise "ĐÃ SỬA" --max-iterations 10
+```
+
+Bạn sẽ thấy Ralph:
+- Thử sửa
+- Chạy test
+- Thấy lỗi
+- Lặp lại giải pháp
+- Trong phiên hiện tại của bạn
+
+## Khi nào nên dùng Ralph
+
+**Phù hợp cho:**
+- Tác vụ rõ ràng với tiêu chí thành công cụ thể
+- Tác vụ cần lặp và tinh chỉnh
+- Phát triển lặp với tự sửa lỗi
+- Dự án greenfield (mới từ đầu)
+
+**Không phù hợp cho:**
+- Tác vụ cần phán đoán con người hoặc quyết định thiết kế
+- Thao tác một lần
+- Tác vụ không có tiêu chí thành công rõ ràng
+- Debug production (dùng debug có mục tiêu thay thế)
+
+## Tìm hiểu thêm
+
+- Kỹ thuật gốc: https://ghuntley.com/ralph/
 - Ralph Orchestrator: https://github.com/mikeyobrien/ralph-orchestrator

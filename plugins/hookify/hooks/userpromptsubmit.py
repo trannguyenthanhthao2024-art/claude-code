@@ -1,15 +1,26 @@
 #!/usr/bin/env python3
-"""UserPromptSubmit hook executor for hookify plugin.
+"""
+============================================================
+FILE: userpromptsubmit.py
+MỤC ĐÍCH: Hook UserPromptSubmit - chạy khi người dùng GỬI prompt
+CÁCH HOẠT ĐỘNG:
+  1. Người dùng gõ tin nhắn và nhấn Enter
+  2. TRƯỚC KHI Claude xử lý, hook này chạy
+  3. Kiểm tra nội dung prompt có vi phạm rule không
+  4. Có thể thêm cảnh báo hoặc hướng dẫn bổ sung
 
-This script is called by Claude Code when user submits a prompt.
-It reads .claude/hookify.*.local.md files and evaluates rules.
+VÍ DỤ SỬ DỤNG:
+  Rule "warn-production": Cảnh báo khi prompt chứa từ "production"
+  → Người dùng gõ "deploy to production"
+  → Hook phát hiện → thêm cảnh báo "Cẩn thận! Đang thao tác production"
+============================================================
 """
 
 import os
 import sys
 import json
 
-# CRITICAL: Add plugin root to Python path for imports
+# QUAN TRỌNG: Thêm thư mục gốc plugin vào Python path
 PLUGIN_ROOT = os.environ.get('CLAUDE_PLUGIN_ROOT')
 if PLUGIN_ROOT:
     parent_dir = os.path.dirname(PLUGIN_ROOT)
@@ -22,35 +33,35 @@ try:
     from hookify.core.config_loader import load_rules
     from hookify.core.rule_engine import RuleEngine
 except ImportError as e:
-    error_msg = {"systemMessage": f"Hookify import error: {e}"}
+    error_msg = {"systemMessage": f"Lỗi import Hookify: {e}"}
     print(json.dumps(error_msg), file=sys.stdout)
     sys.exit(0)
 
 
 def main():
-    """Main entry point for UserPromptSubmit hook."""
+    """Điểm vào chính cho hook UserPromptSubmit."""
     try:
-        # Read input from stdin
+        # Đọc input từ stdin
         input_data = json.load(sys.stdin)
 
-        # Load user prompt rules
+        # Tải các rule loại "prompt"
         rules = load_rules(event='prompt')
 
-        # Evaluate rules
+        # Đánh giá rule
         engine = RuleEngine()
         result = engine.evaluate_rules(rules, input_data)
 
-        # Always output JSON (even if empty)
+        # Luôn xuất JSON
         print(json.dumps(result), file=sys.stdout)
 
     except Exception as e:
         error_output = {
-            "systemMessage": f"Hookify error: {str(e)}"
+            "systemMessage": f"Lỗi Hookify: {str(e)}"
         }
         print(json.dumps(error_output), file=sys.stdout)
 
     finally:
-        # ALWAYS exit 0
+        # LUÔN exit 0
         sys.exit(0)
 
 

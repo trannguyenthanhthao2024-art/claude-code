@@ -1,7 +1,7 @@
 {
   "name": "pr-review-toolkit",
   "version": "1.0.0",
-  "description": "Comprehensive PR review agents specializing in comments, tests, error handling, type design, code quality, and code simplification",
+  "description": "Bộ agent review PR toàn diện chuyên về comment, test, xử lý lỗi, thiết kế type, chất lượng code, và đơn giản hóa code",
   "author": {
     "name": "Daisy",
     "email": "daisy@anthropic.com"

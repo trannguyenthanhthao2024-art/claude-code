@@ -1,53 +1,71 @@
 ---
-description: Cleans up all git branches marked as [gone] (branches that have been deleted on the remote but still exist locally), including removing associated worktrees.
+description: Dọn dẹp tất cả nhánh Git đánh dấu [gone] (nhánh đã bị xóa trên remote nhưng vẫn tồn tại local), bao gồm xóa worktree liên quan.
 ---
 
-## Your Task
+<!--
+  GIẢI THÍCH CHO NGƯỜI MỚI:
+  
+  Khi bạn merge một PR trên GitHub:
+  - Nhánh trên GitHub (remote) thường bị xóa tự động
+  - Nhưng nhánh trên máy bạn (local) VẪN CÒN
+  - Git đánh dấu nhánh này là [gone] (đã biến mất trên remote)
+  
+  Worktree là gì?
+  - Git worktree cho phép bạn checkout nhiều nhánh cùng lúc
+  - Mỗi worktree là một thư mục riêng chứa một nhánh
+  - Nếu nhánh bị xóa, worktree cũng cần được dọn dẹp
+  
+  Lệnh này tự động:
+  1. Tìm nhánh [gone]
+  2. Xóa worktree liên quan (nếu có)
+  3. Xóa nhánh local
+-->
 
-You need to execute the following bash commands to clean up stale local branches that have been deleted from the remote repository.
+## Nhiệm vụ của bạn
 
-## Commands to Execute
+Bạn cần thực thi các lệnh bash sau để dọn dẹp các nhánh local cũ đã bị xóa khỏi remote repository.
 
-1. **First, list branches to identify any with [gone] status**
-   Execute this command:
+## Các lệnh cần thực thi
+
+1. **Đầu tiên, liệt kê nhánh để xác định nhánh có trạng thái [gone]**
+   Thực thi lệnh này:
    ```bash
    git branch -v
    ```
    
-   Note: Branches with a '+' prefix have associated worktrees and must have their worktrees removed before deletion.
+   Lưu ý: Nhánh có tiền tố '+' có worktree liên kết và phải xóa worktree trước khi xóa nhánh.
 
-2. **Next, identify worktrees that need to be removed for [gone] branches**
-   Execute this command:
+2. **Tiếp theo, xác định worktree cần xóa cho các nhánh [gone]**
+   Thực thi lệnh này:
    ```bash
    git worktree list
    ```
 
-3. **Finally, remove worktrees and delete [gone] branches (handles both regular and worktree branches)**
-   Execute this command:
+3. **Cuối cùng, xóa worktree và xóa nhánh [gone] (xử lý cả nhánh thường và nhánh worktree)**
+   Thực thi lệnh này:
    ```bash
-   # Process all [gone] branches, removing '+' prefix if present
+   # Xử lý tất cả nhánh [gone], loại bỏ tiền tố '+' nếu có
    git branch -v | grep '\[gone\]' | sed 's/^[+* ]//' | awk '{print $1}' | while read branch; do
-     echo "Processing branch: $branch"
-     # Find and remove worktree if it exists
+     echo "Đang xử lý nhánh: $branch"
+     # Tìm và xóa worktree nếu tồn tại
      worktree=$(git worktree list | grep "\\[$branch\\]" | awk '{print $1}')
      if [ ! -z "$worktree" ] && [ "$worktree" != "$(git rev-parse --show-toplevel)" ]; then
-       echo "  Removing worktree: $worktree"
+       echo "  Đang xóa worktree: $worktree"
        git worktree remove --force "$worktree"
      fi
-     # Delete the branch
-     echo "  Deleting branch: $branch"
+     # Xóa nhánh
+     echo "  Đang xóa nhánh: $branch"
      git branch -D "$branch"
    done
    ```
 
-## Expected Behavior
+## Kết quả mong đợi
 
-After executing these commands, you will:
+Sau khi thực thi các lệnh, bạn sẽ:
 
-- See a list of all local branches with their status
-- Identify and remove any worktrees associated with [gone] branches
-- Delete all branches marked as [gone]
-- Provide feedback on which worktrees and branches were removed
+- Thấy danh sách tất cả nhánh local với trạng thái
+- Xác định và xóa worktree liên kết với nhánh [gone]
+- Xóa tất cả nhánh đánh dấu [gone]
+- Cung cấp phản hồi về worktree và nhánh nào đã được xóa
 
-If no branches are marked as [gone], report that no cleanup was needed.
-
+Nếu không có nhánh nào đánh dấu [gone], báo cáo rằng không cần dọn dẹp.

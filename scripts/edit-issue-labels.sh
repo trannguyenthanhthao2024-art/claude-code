@@ -1,5 +1,17 @@
 #!/usr/bin/env bash
 #
+# ============================================================
+# FILE: edit-issue-labels.sh
+# MỤC ĐÍCH: Thêm/xóa nhãn (label) trên issue GitHub
+# CÁCH HOẠT ĐỘNG:
+#   1. Đọc số issue từ event payload
+#   2. Phân tích tham số --add-label và --remove-label
+#   3. Kiểm tra nhãn có tồn tại trong repo không
+#   4. Thêm/xóa nhãn hợp lệ
+#
+# CÁCH DÙNG: ./edit-issue-labels.sh --add-label bug --remove-label untriaged
+# ============================================================
+#
 # Edits labels on a GitHub issue.
 # Usage: ./edit-issue-labels.sh --add-label bug --add-label needs-triage --remove-label untriaged
 #

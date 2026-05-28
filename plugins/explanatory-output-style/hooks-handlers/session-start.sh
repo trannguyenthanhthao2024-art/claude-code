@@ -1,8 +1,17 @@
 #!/usr/bin/env bash
 
-# Output the explanatory mode instructions as additionalContext
-# This mimics the deprecated Explanatory output style
+# ============================================================
+# FILE: session-start.sh
+# MỤC ĐÍCH: Xuất hướng dẫn chế độ giải thích dưới dạng additionalContext
+# CÁCH HOẠT ĐỘNG: 
+#   - Khi phiên Claude bắt đầu, hook SessionStart gọi script này
+#   - Script xuất JSON chứa hướng dẫn bổ sung
+#   - Claude đọc hướng dẫn và biết cần thêm phần giải thích giáo dục
+# GHI CHÚ: Mô phỏng kiểu xuất Explanatory đã ngừng hỗ trợ
+# ============================================================
 
+# Xuất hướng dẫn dưới dạng JSON (additionalContext)
+# cat << 'EOF' = In nội dung từ đây đến EOF (không xử lý biến)
 cat << 'EOF'
 {
   "hookSpecificOutput": {

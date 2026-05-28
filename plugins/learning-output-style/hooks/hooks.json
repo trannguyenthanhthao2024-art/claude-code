@@ -1,5 +1,5 @@
 {
-  "description": "Learning mode hook that adds interactive learning instructions",
+  "description": "Hook chế độ học tập - thêm hướng dẫn học tập tương tác vào phiên làm việc",
   "hooks": {
     "SessionStart": [
       {

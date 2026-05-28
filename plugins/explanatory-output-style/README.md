@@ -1,48 +1,74 @@
-# Explanatory Output Style Plugin
+# Plugin Explanatory Output Style (Kiểu xuất giải thích)
 
-This plugin recreates the deprecated Explanatory output style as a SessionStart
-hook.
+<!--
+  THUẬT NGỮ:
+  - Output Style: Kiểu xuất - cách Claude trình bày kết quả
+  - SessionStart Hook: Móc sự kiện khởi đầu phiên - code chạy khi bắt đầu phiên làm việc mới
+  - Token: Đơn vị xử lý của AI (mỗi từ ≈ 1-2 token, token càng nhiều → chi phí càng cao)
+  - Deprecated: Đã ngừng hỗ trợ - tính năng cũ không còn được duy trì
+-->
 
-WARNING: Do not install this plugin unless you are fine with incurring the token
-cost of this plugin's additional instructions and output.
+Plugin này tái tạo kiểu xuất Explanatory (đã ngừng hỗ trợ) dưới dạng hook SessionStart.
 
-## What it does
+⚠️ CẢNH BÁO: Không cài plugin này trừ khi bạn chấp nhận chi phí token bổ sung từ các hướng dẫn và output thêm của plugin.
 
-When enabled, this plugin automatically adds instructions at the start of each
-session that encourage Claude to:
+## Chức năng
 
-1. Provide educational insights about implementation choices
-2. Explain codebase patterns and decisions
-3. Balance task completion with learning opportunities
+<!--
+  GIẢI THÍCH ĐƠN GIẢN:
+  Bình thường Claude chỉ viết code và trả lời ngắn gọn.
+  Với plugin này, Claude sẽ THÊM phần giải thích giáo dục:
+  - Tại sao chọn cách triển khai này?
+  - Có pattern (mẫu) nào đáng chú ý?
+  - Trade-off (đánh đổi) là gì?
+  
+  Rất hữu ích cho người đang HỌC lập trình!
+-->
 
-## How it works
+Khi được bật, plugin này tự động thêm hướng dẫn vào đầu mỗi phiên làm việc, khuyến khích Claude:
 
-The plugin uses a SessionStart hook to inject additional context into every
-session. This context instructs Claude to provide brief educational explanations
-before and after writing code, formatted as:
+1. Cung cấp kiến thức giáo dục về lựa chọn triển khai
+2. Giải thích các pattern và quyết định trong codebase
+3. Cân bằng giữa hoàn thành tác vụ và cơ hội học tập
+
+## Cách hoạt động
+
+<!--
+  GIẢI THÍCH KỸ THUẬT:
+  
+  Hook SessionStart = Code chạy MỖI KHI bạn bắt đầu phiên Claude mới
+  
+  Luồng hoạt động:
+  1. Bạn mở Claude Code (bắt đầu phiên mới)
+  2. Hook SessionStart kích hoạt
+  3. Script session-start.sh chạy
+  4. Script trả về JSON chứa hướng dẫn bổ sung
+  5. Claude nhận hướng dẫn → biết cần giải thích thêm
+  6. Từ đó Claude sẽ thêm phần "★ Insight" trong câu trả lời
+-->
+
+Plugin sử dụng hook SessionStart để thêm ngữ cảnh bổ sung vào mỗi phiên. Ngữ cảnh này hướng dẫn Claude cung cấp giải thích giáo dục ngắn gọn trước và sau khi viết code, được định dạng như:
 
 ```
 `★ Insight ─────────────────────────────────────`
-[2-3 key educational points]
+[2-3 điểm giáo dục chính]
 `─────────────────────────────────────────────────`
 ```
 
-## Usage
+## Cách sử dụng
 
-Once installed, the plugin activates automatically at the start of every
-session. No additional configuration is needed.
+Sau khi cài đặt, plugin tự động kích hoạt vào đầu mỗi phiên. Không cần cấu hình thêm.
 
-The insights focus on:
+Các insight tập trung vào:
 
-- Specific implementation choices for your codebase
-- Patterns and conventions in your code
-- Trade-offs and design decisions
-- Codebase-specific details rather than general programming concepts
+- Lựa chọn triển khai cụ thể cho codebase của bạn
+- Pattern và quy ước trong code của bạn
+- Trade-off và quyết định thiết kế
+- Chi tiết cụ thể của codebase thay vì khái niệm lập trình chung
 
-## Migration from Output Styles
+## Di chuyển từ Output Styles
 
-This plugin replaces the deprecated "Explanatory" output style setting. If you
-previously used:
+Plugin này thay thế cài đặt kiểu xuất "Explanatory" đã ngừng hỗ trợ. Nếu trước đây bạn dùng:
 
 ```json
 {
@@ -50,23 +76,15 @@ previously used:
 }
 ```
 
-You can now achieve the same behavior by installing this plugin instead.
+Bạn có thể đạt được hành vi tương tự bằng cách cài plugin này thay thế.
 
-More generally, this SessionStart hook pattern is roughly equivalent to
-CLAUDE.md, but it is more flexible and allows for distribution through plugins.
+Nói chung, pattern hook SessionStart này tương đương với CLAUDE.md, nhưng linh hoạt hơn và cho phép phân phối qua plugin.
 
-Note: Output styles that involve tasks besides software development, are better
-expressed as
-[subagents](https://docs.claude.com/en/docs/claude-code/sub-agents), not as
-SessionStart hooks. Subagents change the system prompt while SessionStart hooks
-add to the default system prompt.
+Lưu ý: Các output style liên quan đến tác vụ ngoài phát triển phần mềm nên được biểu diễn dưới dạng [subagent](https://docs.claude.com/en/docs/claude-code/sub-agents), không phải hook SessionStart. Subagent thay đổi system prompt trong khi hook SessionStart thêm vào system prompt mặc định.
 
-## Managing changes
+## Quản lý thay đổi
 
-- Disable the plugin - keep the code installed on your device
-- Uninstall the plugin - remove the code from your device
-- Update the plugin - create a local copy of this plugin to personalize this
-  plugin
-  - Hint: Ask Claude to read
-    https://docs.claude.com/en/docs/claude-code/plugins.md and set it up for
-    you!
+- Tắt plugin - giữ code đã cài trên thiết bị
+- Gỡ cài đặt plugin - xóa code khỏi thiết bị
+- Cập nhật plugin - tạo bản sao local để tùy chỉnh
+  - Gợi ý: Yêu cầu Claude đọc https://docs.claude.com/en/docs/claude-code/plugins.md và thiết lập cho bạn!

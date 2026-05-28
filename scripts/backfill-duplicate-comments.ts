@@ -1,5 +1,25 @@
 #!/usr/bin/env bun
 
+/**
+ * ============================================================
+ * FILE: backfill-duplicate-comments.ts
+ * MỤC ĐÍCH: Bổ sung comment phát hiện trùng lặp cho issue cũ
+ * CÁCH HOẠT ĐỘNG:
+ *   1. Lấy danh sách issue trong khoảng số chỉ định
+ *   2. Kiểm tra xem issue đã có comment "possible duplicate" chưa
+ *   3. Nếu CHƯA có → kích hoạt workflow dedupe để tìm issue trùng
+ * 
+ * MỤC ĐÍCH:
+ *   Khi hệ thống phát hiện trùng lặp mới được triển khai,
+ *   các issue CŨ chưa được kiểm tra. Script này "backfill"
+ *   (bổ sung ngược) cho những issue cũ đó.
+ * 
+ * CÁCH DÙNG:
+ *   GITHUB_TOKEN=xxx bun run scripts/backfill-duplicate-comments.ts
+ *   DRY_RUN=false GITHUB_TOKEN=xxx bun run scripts/backfill-duplicate-comments.ts
+ * ============================================================
+ */
+
 declare global {
   var process: {
     env: Record<string, string | undefined>;

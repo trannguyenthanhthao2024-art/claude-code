@@ -1,17 +1,36 @@
 ---
 allowed-tools: Bash(git add:*), Bash(git status:*), Bash(git commit:*)
-description: Create a git commit
+description: Tạo một git commit
 ---
 
-## Context
+<!--
+  GIẢI THÍCH CHO NGƯỜI MỚI:
+  
+  File này là một "command definition" - định nghĩa lệnh slash /commit
+  
+  Phần "---" ở trên gọi là "frontmatter" (metadata):
+  - allowed-tools: Các công cụ (lệnh bash) mà Claude được phép sử dụng
+    + git add: Thêm file vào staging area
+    + git status: Xem trạng thái hiện tại
+    + git commit: Tạo commit
+  - description: Mô tả ngắn về lệnh
+  
+  Phần "!`lệnh`" là cú pháp đặc biệt:
+  - Khi Claude đọc file này, nó sẽ CHẠY lệnh trong backtick
+  - Kết quả được dùng làm ngữ cảnh (context) cho Claude
+  
+  Ví dụ: !`git status` → Claude chạy "git status" và đọc kết quả
+-->
 
-- Current git status: !`git status`
-- Current git diff (staged and unstaged changes): !`git diff HEAD`
-- Current branch: !`git branch --show-current`
-- Recent commits: !`git log --oneline -10`
+## Ngữ cảnh (Context)
 
-## Your task
+- Trạng thái Git hiện tại: !`git status`
+- Diff hiện tại (thay đổi staged và unstaged): !`git diff HEAD`
+- Nhánh hiện tại: !`git branch --show-current`
+- Các commit gần đây: !`git log --oneline -10`
 
-Based on the above changes, create a single git commit.
+## Nhiệm vụ của bạn
 
-You have the capability to call multiple tools in a single response. Stage and create the commit using a single message. Do not use any other tools or do anything else. Do not send any other text or messages besides these tool calls.
+Dựa trên các thay đổi ở trên, tạo một git commit duy nhất.
+
+Bạn có khả năng gọi nhiều công cụ trong một phản hồi. Stage và tạo commit sử dụng một message duy nhất. Không sử dụng công cụ khác hoặc làm bất cứ điều gì khác. Không gửi bất kỳ văn bản hoặc tin nhắn nào ngoài các tool call này.

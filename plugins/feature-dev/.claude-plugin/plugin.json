@@ -1,7 +1,7 @@
 {
   "name": "feature-dev",
   "version": "1.0.0",
-  "description": "Comprehensive feature development workflow with specialized agents for codebase exploration, architecture design, and quality review",
+  "description": "Quy trình phát triển tính năng toàn diện với agent chuyên biệt cho khám phá codebase, thiết kế kiến trúc, và review chất lượng",
   "author": {
     "name": "Sid Bidasaria",
     "email": "sbidasaria@anthropic.com"

@@ -1,21 +1,42 @@
-# Claude Opus 4.5 Migration Plugin
+# Plugin Claude Opus 4.5 Migration (Di chuyển sang Opus 4.5)
 
-Migrate your code and prompts from Sonnet 4.x and Opus 4.1 to Opus 4.5.
+<!--
+  THUẬT NGỮ:
+  - Migration: Di chuyển/nâng cấp - quá trình chuyển code từ phiên bản cũ sang mới
+  - Model string: Chuỗi tên model (ví dụ: "claude-sonnet-4-20250514")
+  - Beta header: Header HTTP đánh dấu tính năng đang thử nghiệm
+  - Prompt: Câu lệnh/hướng dẫn gửi cho AI model
+  
+  GIẢI THÍCH:
+  Anthropic phát hành nhiều phiên bản model Claude:
+  - Sonnet 4.x: Model tầm trung, nhanh, rẻ
+  - Opus 4.1: Model cao cấp thế hệ trước
+  - Opus 4.5: Model cao cấp mới nhất
+  
+  Khi nâng cấp model, bạn cần thay đổi:
+  - Tên model trong code (model string)
+  - Các header API
+  - Có thể cần điều chỉnh prompt cho phù hợp model mới
+  
+  Plugin này TỰ ĐỘNG làm tất cả việc đó cho bạn!
+-->
 
-## Overview
+Di chuyển code và prompt từ Sonnet 4.x và Opus 4.1 sang Opus 4.5.
 
-This skill updates your code and prompts to be compatible with Opus 4.5. It automates the migration process, handling model strings, beta headers, and other configuration details. If you run into any issues with Opus 4.5 after migration, you can continue using this skill to adjust your prompts.
+## Tổng quan
 
-## Usage
+Kỹ năng này cập nhật code và prompt của bạn để tương thích với Opus 4.5. Nó tự động hóa quá trình di chuyển, xử lý model string, beta header, và các chi tiết cấu hình khác. Nếu bạn gặp vấn đề với Opus 4.5 sau khi di chuyển, bạn có thể tiếp tục sử dụng kỹ năng này để điều chỉnh prompt.
+
+## Cách sử dụng
 
 ```
-"Migrate my codebase to Opus 4.5"
+"Di chuyển codebase của tôi sang Opus 4.5"
 ```
 
-## Learn More
+## Tìm hiểu thêm
 
-Refer to our [prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-4-best-practices) for best practices on prompting Claude models.
+Tham khảo [hướng dẫn prompting](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-4-best-practices) để biết best practices khi prompt các model Claude.
 
-## Authors
+## Tác giả
 
 William Hu (whu@anthropic.com)

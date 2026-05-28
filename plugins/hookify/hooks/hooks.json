@@ -1,5 +1,5 @@
 {
-  "description": "Hookify plugin - User-configurable hooks from .local.md files",
+  "description": "Plugin Hookify - Hook do người dùng cấu hình từ file .local.md",
   "hooks": {
     "PreToolUse": [
       {

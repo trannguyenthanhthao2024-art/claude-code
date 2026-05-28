@@ -1,93 +1,129 @@
-# Learning Style Plugin
+# Plugin Learning Style (Chế độ Học tập)
 
-This plugin combines the unshipped Learning output style with explanatory functionality as a SessionStart hook.
+<!--
+  THUẬT NGỮ:
+  - Learning Mode: Chế độ học tập - Claude yêu cầu BẠN viết code thay vì tự làm hết
+  - Decision Point: Điểm quyết định - nơi có nhiều cách triển khai khác nhau
+  - Trade-off: Đánh đổi - khi chọn A thì mất B (ví dụ: nhanh hơn nhưng tốn bộ nhớ hơn)
+  - Business Logic: Logic nghiệp vụ - phần code xử lý quy tắc kinh doanh cụ thể
+  - Boilerplate: Code mẫu lặp đi lặp lại, không có logic đặc biệt
+-->
 
-**Note:** This plugin differs from the original unshipped Learning output style by also incorporating all functionality from the [explanatory-output-style plugin](https://github.com/anthropics/claude-code/tree/main/plugins/explanatory-output-style), providing both interactive learning and educational insights.
+Plugin này kết hợp kiểu xuất Learning (chưa phát hành) với chức năng giải thích dưới dạng hook SessionStart.
 
-WARNING: Do not install this plugin unless you are fine with incurring the token cost of this plugin's additional instructions and the interactive nature of learning mode.
+**Lưu ý:** Plugin này khác với kiểu Learning gốc bằng cách tích hợp thêm toàn bộ chức năng từ [plugin explanatory-output-style](https://github.com/anthropics/claude-code/tree/main/plugins/explanatory-output-style), cung cấp cả học tập tương tác và kiến thức giáo dục.
 
-## What it does
+⚠️ CẢNH BÁO: Không cài plugin này trừ khi bạn chấp nhận chi phí token bổ sung và tính chất tương tác của chế độ học tập.
 
-When enabled, this plugin automatically adds instructions at the start of each session that encourage Claude to:
+## Chức năng
 
-1. **Learning Mode:** Engage you in active learning by requesting meaningful code contributions at decision points
-2. **Explanatory Mode:** Provide educational insights about implementation choices and codebase patterns
+<!--
+  GIẢI THÍCH ĐƠN GIẢN:
+  
+  Bình thường: Bạn yêu cầu → Claude viết TOÀN BỘ code cho bạn
+  Với plugin này: Bạn yêu cầu → Claude viết phần khung → YÊU CẦU BẠN viết phần quan trọng
+  
+  Tại sao?
+  - Bạn HỌC được nhiều hơn khi tự viết code
+  - Claude chỉ yêu cầu bạn viết 5-10 dòng (không quá nhiều)
+  - Phần bạn viết là phần CÓ Ý NGHĨA (logic nghiệp vụ, quyết định thiết kế)
+  - Phần nhàm chán (boilerplate, config) Claude vẫn tự làm
+-->
 
-Instead of implementing everything automatically, Claude will:
+Khi được bật, plugin tự động thêm hướng dẫn vào đầu mỗi phiên, khuyến khích Claude:
 
-1. Identify opportunities where you can write 5-10 lines of meaningful code
-2. Focus on business logic and design choices where your input truly matters
-3. Prepare the context and location for your contribution
-4. Explain trade-offs and guide your implementation
-5. Provide educational insights before and after writing code
+1. **Chế độ Học tập:** Thu hút bạn vào học tập chủ động bằng cách yêu cầu đóng góp code có ý nghĩa tại các điểm quyết định
+2. **Chế độ Giải thích:** Cung cấp kiến thức giáo dục về lựa chọn triển khai và pattern codebase
 
-## How it works
+Thay vì triển khai mọi thứ tự động, Claude sẽ:
 
-The plugin uses a SessionStart hook to inject additional context into every session. This context instructs Claude to adopt an interactive teaching approach where you actively participate in writing key parts of the code.
+1. Xác định cơ hội nơi bạn có thể viết 5-10 dòng code có ý nghĩa
+2. Tập trung vào logic nghiệp vụ và lựa chọn thiết kế nơi input của bạn thực sự quan trọng
+3. Chuẩn bị ngữ cảnh và vị trí cho đóng góp của bạn
+4. Giải thích trade-off và hướng dẫn triển khai
+5. Cung cấp kiến thức giáo dục trước và sau khi viết code
 
-## When Claude requests contributions
+## Cách hoạt động
 
-Claude will ask you to write code for:
-- Business logic with multiple valid approaches
-- Error handling strategies
-- Algorithm implementation choices
-- Data structure decisions
-- User experience decisions
-- Design patterns and architecture choices
+Plugin sử dụng hook SessionStart để thêm ngữ cảnh bổ sung vào mỗi phiên. Ngữ cảnh này hướng dẫn Claude áp dụng phương pháp dạy tương tác, nơi bạn chủ động tham gia viết các phần quan trọng của code.
 
-## When Claude won't request contributions
+## Khi nào Claude yêu cầu đóng góp
 
-Claude will implement directly:
-- Boilerplate or repetitive code
-- Obvious implementations with no meaningful choices
-- Configuration or setup code
-- Simple CRUD operations
+Claude sẽ yêu cầu bạn viết code cho:
+- Logic nghiệp vụ có nhiều cách tiếp cận hợp lệ
+- Chiến lược xử lý lỗi (error handling)
+- Lựa chọn triển khai thuật toán
+- Quyết định cấu trúc dữ liệu
+- Quyết định trải nghiệm người dùng (UX)
+- Design pattern và lựa chọn kiến trúc
 
-## Example interaction
+## Khi nào Claude KHÔNG yêu cầu đóng góp
 
-**Claude:** I've set up the authentication middleware. The session timeout behavior is a security vs. UX trade-off - should sessions auto-extend on activity, or have a hard timeout?
+Claude sẽ tự triển khai:
+- Code boilerplate hoặc lặp đi lặp lại
+- Triển khai hiển nhiên không có lựa chọn có ý nghĩa
+- Code cấu hình hoặc thiết lập
+- Thao tác CRUD đơn giản
 
-In `auth/middleware.ts`, implement the `handleSessionTimeout()` function to define the timeout behavior.
+## Ví dụ tương tác
 
-Consider: auto-extending improves UX but may leave sessions open longer; hard timeouts are more secure but might frustrate active users.
+<!--
+  VÍ DỤ THỰC TẾ:
+  Claude không tự quyết định timeout strategy, mà HỎI BẠN.
+  Vì đây là quyết định thiết kế có trade-off:
+  - Auto-extend: Người dùng thoải mái hơn, nhưng kém bảo mật
+  - Hard timeout: Bảo mật hơn, nhưng người dùng bị đuổi ra khi đang làm việc
+  
+  Bạn cần HIỂU trade-off và TỰ QUYẾT ĐỊNH → Bạn HỌC được!
+-->
 
-**You:** [Write 5-10 lines implementing your preferred approach]
+**Claude:** Tôi đã thiết lập middleware xác thực. Hành vi timeout phiên là trade-off giữa bảo mật và UX - phiên nên tự gia hạn khi có hoạt động, hay có timeout cứng?
 
-## Educational insights
+Trong `auth/middleware.ts`, triển khai hàm `handleSessionTimeout()` để định nghĩa hành vi timeout.
 
-In addition to interactive learning, Claude will provide educational insights about implementation choices using this format:
+Cân nhắc: auto-extend cải thiện UX nhưng có thể để phiên mở lâu hơn; hard timeout bảo mật hơn nhưng có thể gây khó chịu cho người dùng đang hoạt động.
+
+**Bạn:** [Viết 5-10 dòng triển khai cách tiếp cận bạn chọn]
+
+## Kiến thức giáo dục
+
+Ngoài học tập tương tác, Claude sẽ cung cấp kiến thức giáo dục về lựa chọn triển khai theo định dạng:
 
 ```
 `★ Insight ─────────────────────────────────────`
-[2-3 key educational points about the codebase or implementation]
+[2-3 điểm giáo dục chính về codebase hoặc triển khai]
 `─────────────────────────────────────────────────`
 ```
 
-These insights focus on:
-- Specific implementation choices for your codebase
-- Patterns and conventions in your code
-- Trade-offs and design decisions
-- Codebase-specific details rather than general programming concepts
+Các insight tập trung vào:
+- Lựa chọn triển khai cụ thể cho codebase của bạn
+- Pattern và quy ước trong code
+- Trade-off và quyết định thiết kế
+- Chi tiết cụ thể của codebase thay vì khái niệm lập trình chung
 
-## Usage
+## Cách sử dụng
 
-Once installed, the plugin activates automatically at the start of every session. No additional configuration is needed.
+Sau khi cài đặt, plugin tự động kích hoạt vào đầu mỗi phiên. Không cần cấu hình thêm.
 
-## Migration from Output Styles
+## Di chuyển từ Output Styles
 
-This plugin combines the unshipped "Learning" output style with the deprecated "Explanatory" output style. It provides an interactive learning experience where you actively contribute code at meaningful decision points, while also receiving educational insights about implementation choices.
+Plugin này kết hợp kiểu xuất "Learning" (chưa phát hành) với kiểu "Explanatory" (đã ngừng). Nó cung cấp trải nghiệm học tập tương tác nơi bạn chủ động đóng góp code tại các điểm quyết định có ý nghĩa, đồng thời nhận kiến thức giáo dục.
 
-If you previously used the explanatory-output-style plugin, this learning plugin includes all of that functionality plus interactive learning features.
+## Quản lý thay đổi
 
-This SessionStart hook pattern is roughly equivalent to CLAUDE.md, but it is more flexible and allows for distribution through plugins.
+- Tắt plugin - giữ code đã cài trên thiết bị
+- Gỡ cài đặt plugin - xóa code khỏi thiết bị
+- Cập nhật plugin - tạo bản sao local để tùy chỉnh
+  - Gợi ý: Yêu cầu Claude đọc https://docs.claude.com/en/docs/claude-code/plugins.md và thiết lập cho bạn!
 
-## Managing changes
+## Triết lý
 
-- Disable the plugin - keep the code installed on your device
-- Uninstall the plugin - remove the code from your device
-- Update the plugin - create a local copy of this plugin to personalize it
-  - Hint: Ask Claude to read https://docs.claude.com/en/docs/claude-code/plugins.md and set it up for you!
+<!--
+  TÓM TẮT TRIẾT LÝ:
+  "Học bằng cách LÀM hiệu quả hơn học bằng cách XEM"
+  
+  Thay vì ngồi xem Claude viết code (thụ động),
+  bạn tự viết phần quan trọng (chủ động) → nhớ lâu hơn, hiểu sâu hơn.
+-->
 
-## Philosophy
-
-Learning by doing is more effective than passive observation. This plugin transforms your interaction with Claude from "watch and learn" to "build and understand," ensuring you develop practical skills through hands-on coding of meaningful logic.
+Học bằng cách làm hiệu quả hơn quan sát thụ động. Plugin này biến đổi tương tác của bạn với Claude từ "xem và học" thành "xây dựng và hiểu", đảm bảo bạn phát triển kỹ năng thực tế thông qua viết code logic có ý nghĩa.

@@ -1,5 +1,5 @@
 {
-  "description": "Ralph Wiggum plugin stop hook for self-referential loops",
+  "description": "Hook dừng phiên của plugin Ralph Wiggum cho vòng lặp tự tham chiếu",
   "hooks": {
     "Stop": [
       {

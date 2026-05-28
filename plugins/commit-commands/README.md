@@ -1,225 +1,279 @@
-# Commit Commands Plugin
+# Plugin Commit Commands (Lệnh Git tự động)
 
-Streamline your git workflow with simple commands for committing, pushing, and creating pull requests.
+<!--
+  THUẬT NGỮ:
+  - Git: Hệ thống quản lý phiên bản mã nguồn (version control)
+  - Commit: Lưu một bản chụp (snapshot) các thay đổi vào lịch sử Git
+  - Push: Đẩy commit từ máy local lên server (remote)
+  - Pull Request (PR): Yêu cầu hợp nhất code từ nhánh này sang nhánh khác
+  - Branch: Nhánh - bản sao song song của code để phát triển tính năng riêng
+  - Staged: Các file đã được đánh dấu sẵn sàng để commit
+  - Unstaged: Các file đã thay đổi nhưng chưa được đánh dấu để commit
+-->
 
-## Overview
+Đơn giản hóa quy trình Git với các lệnh nhanh để commit, push, và tạo pull request.
 
-The Commit Commands Plugin automates common git operations, reducing context switching and manual command execution. Instead of running multiple git commands, use a single slash command to handle your entire workflow.
+## Tổng quan
 
-## Commands
+Plugin Commit Commands tự động hóa các thao tác Git phổ biến, giảm việc chuyển đổi ngữ cảnh và thực thi lệnh thủ công. Thay vì chạy nhiều lệnh Git riêng lẻ, bạn chỉ cần dùng một lệnh slash duy nhất để xử lý toàn bộ quy trình.
+
+<!--
+  VÍ DỤ SO SÁNH:
+  
+  Cách thủ công (phải gõ nhiều lệnh):
+    git add .
+    git commit -m "fix login bug"
+    git push origin feature-branch
+    gh pr create --title "Fix login" --body "..."
+  
+  Với plugin này (chỉ 1 lệnh):
+    /commit-push-pr
+    → Claude tự động làm tất cả các bước trên!
+-->
+
+## Các lệnh
 
 ### `/commit`
 
-Creates a git commit with an automatically generated commit message based on staged and unstaged changes.
+Tạo một git commit với message được tự động sinh dựa trên các thay đổi staged và unstaged.
 
-**What it does:**
-1. Analyzes current git status
-2. Reviews both staged and unstaged changes
-3. Examines recent commit messages to match your repository's style
-4. Drafts an appropriate commit message
-5. Stages relevant files
-6. Creates the commit
+**Cách hoạt động:**
 
-**Usage:**
+<!--
+  GIẢI THÍCH TỪNG BƯỚC:
+  1. Xem trạng thái Git hiện tại (file nào đã thay đổi?)
+  2. Xem nội dung thay đổi (thay đổi cụ thể gì?)
+  3. Đọc các commit gần đây (để bắt chước phong cách viết message)
+  4. Viết commit message phù hợp
+  5. Stage các file liên quan (đánh dấu file cần commit)
+  6. Tạo commit (lưu vào lịch sử)
+-->
+
+1. Phân tích trạng thái Git hiện tại
+2. Xem xét cả thay đổi staged và unstaged
+3. Kiểm tra các commit message gần đây để bắt chước phong cách của repo
+4. Soạn commit message phù hợp
+5. Stage các file liên quan
+6. Tạo commit
+
+**Cách dùng:**
 ```bash
 /commit
 ```
 
-**Example workflow:**
+**Ví dụ quy trình:**
 ```bash
-# Make some changes to your code
-# Then simply run:
+# Thay đổi code của bạn
+# Sau đó chỉ cần chạy:
 /commit
 
-# Claude will:
-# - Review your changes
-# - Stage the files
-# - Create a commit with an appropriate message
-# - Show you the commit status
+# Claude sẽ:
+# - Xem xét các thay đổi của bạn
+# - Stage các file
+# - Tạo commit với message phù hợp
+# - Hiển thị trạng thái commit
 ```
 
-**Features:**
-- Automatically drafts commit messages that match your repo's style
-- Follows conventional commit practices
-- Avoids committing files with secrets (.env, credentials.json)
-- Includes Claude Code attribution in commit message
+**Tính năng:**
+- Tự động soạn commit message phù hợp phong cách repo
+- Tuân theo quy ước conventional commit
+- Tránh commit file chứa bí mật (.env, credentials.json)
+- Ghi nhận Claude Code trong commit message
 
 ### `/commit-push-pr`
 
-Complete workflow command that commits, pushes, and creates a pull request in one step.
+Lệnh quy trình hoàn chỉnh: commit, push, và tạo pull request trong một bước.
 
-**What it does:**
-1. Creates a new branch (if currently on main)
-2. Stages and commits changes with an appropriate message
-3. Pushes the branch to origin
-4. Creates a pull request using `gh pr create`
-5. Provides the PR URL
+**Cách hoạt động:**
 
-**Usage:**
+<!--
+  GIẢI THÍCH:
+  Lệnh này làm TẤT CẢ mọi thứ cần thiết để tạo một PR:
+  - Nếu bạn đang ở nhánh main → tự tạo nhánh mới (vì không nên commit trực tiếp vào main)
+  - Commit code → Push lên server → Tạo PR
+  - Cuối cùng cho bạn link PR để review
+-->
+
+1. Tạo nhánh mới (nếu đang ở main)
+2. Stage và commit thay đổi với message phù hợp
+3. Push nhánh lên origin (server)
+4. Tạo pull request bằng `gh pr create`
+5. Cung cấp URL của PR
+
+**Cách dùng:**
 ```bash
 /commit-push-pr
 ```
 
-**Example workflow:**
+**Ví dụ quy trình:**
 ```bash
-# Make your changes
-# Then run:
+# Thực hiện thay đổi code
+# Sau đó chạy:
 /commit-push-pr
 
-# Claude will:
-# - Create a feature branch (if needed)
-# - Commit your changes
-# - Push to remote
-# - Open a PR with summary and test plan
-# - Give you the PR URL to review
+# Claude sẽ:
+# - Tạo nhánh feature (nếu cần)
+# - Commit thay đổi
+# - Push lên remote
+# - Mở PR với tóm tắt và kế hoạch test
+# - Cho bạn URL PR để review
 ```
 
-**Features:**
-- Analyzes all commits in the branch (not just the latest)
-- Creates comprehensive PR descriptions with:
-  - Summary of changes (1-3 bullet points)
-  - Test plan checklist
-  - Claude Code attribution
-- Handles branch creation automatically
-- Uses GitHub CLI (`gh`) for PR creation
+**Tính năng:**
+- Phân tích tất cả commit trong nhánh (không chỉ commit mới nhất)
+- Tạo mô tả PR toàn diện với:
+  - Tóm tắt thay đổi (1-3 bullet point)
+  - Checklist kế hoạch test
+  - Ghi nhận Claude Code
+- Tự động xử lý việc tạo nhánh
+- Sử dụng GitHub CLI (`gh`) để tạo PR
 
-**Requirements:**
-- GitHub CLI (`gh`) must be installed and authenticated
-- Repository must have a remote named `origin`
+**Yêu cầu:**
+- GitHub CLI (`gh`) phải được cài đặt và xác thực
+- Repository phải có remote tên `origin`
 
 ### `/clean_gone`
 
-Cleans up local branches that have been deleted from the remote repository.
+Dọn dẹp các nhánh local đã bị xóa khỏi remote.
 
-**What it does:**
-1. Lists all local branches to identify [gone] status
-2. Identifies and removes worktrees associated with [gone] branches
-3. Deletes all branches marked as [gone]
-4. Provides feedback on removed branches
+<!--
+  GIẢI THÍCH:
+  Khi bạn merge PR trên GitHub, nhánh remote thường bị xóa tự động.
+  Nhưng nhánh local trên máy bạn vẫn còn → tích tụ nhiều nhánh "chết".
+  Lệnh này tìm và xóa những nhánh "chết" đó.
+  
+  [gone] = Trạng thái Git đánh dấu nhánh đã bị xóa trên remote
+-->
 
-**Usage:**
+**Cách hoạt động:**
+1. Liệt kê tất cả nhánh local để xác định trạng thái [gone]
+2. Xác định và xóa worktree liên kết với nhánh [gone]
+3. Xóa tất cả nhánh được đánh dấu [gone]
+4. Báo cáo kết quả
+
+**Cách dùng:**
 ```bash
 /clean_gone
 ```
 
-**Example workflow:**
+**Ví dụ quy trình:**
 ```bash
-# After PRs are merged and remote branches are deleted
+# Sau khi PR được merge và nhánh remote bị xóa
 /clean_gone
 
-# Claude will:
-# - Find all branches marked as [gone]
-# - Remove any associated worktrees
-# - Delete the stale local branches
-# - Report what was cleaned up
+# Claude sẽ:
+# - Tìm tất cả nhánh đánh dấu [gone]
+# - Xóa worktree liên quan
+# - Xóa các nhánh local cũ
+# - Báo cáo những gì đã được dọn dẹp
 ```
 
-**Features:**
-- Handles both regular branches and worktree branches
-- Safely removes worktrees before deleting branches
-- Shows clear feedback about what was removed
-- Reports if no cleanup was needed
+**Tính năng:**
+- Xử lý cả nhánh thường và nhánh worktree
+- An toàn xóa worktree trước khi xóa nhánh
+- Hiển thị phản hồi rõ ràng về những gì đã xóa
+- Báo cáo nếu không cần dọn dẹp
 
-**When to use:**
-- After merging and deleting remote branches
-- When your local branch list is cluttered with stale branches
-- During regular repository maintenance
+**Khi nào nên dùng:**
+- Sau khi merge và xóa nhánh remote
+- Khi danh sách nhánh local quá nhiều nhánh cũ
+- Trong quá trình bảo trì repository định kỳ
 
-## Installation
+## Cài đặt
 
-This plugin is included in the Claude Code repository. The commands are automatically available when using Claude Code.
+Plugin này đã có sẵn trong kho mã nguồn Claude Code. Các lệnh tự động khả dụng khi sử dụng Claude Code.
 
-## Best Practices
+## Best Practices (Thực hành tốt nhất)
 
-### Using `/commit`
-- Review the staged changes before committing
-- Let Claude analyze your changes and match your repo's commit style
-- Trust the automated message, but verify it's accurate
-- Use for routine commits during development
+### Sử dụng `/commit`
+- Xem lại thay đổi staged trước khi commit
+- Để Claude phân tích thay đổi và bắt chước phong cách commit của repo
+- Tin tưởng message tự động, nhưng kiểm tra lại tính chính xác
+- Dùng cho các commit thường ngày trong quá trình phát triển
 
-### Using `/commit-push-pr`
-- Use when you're ready to create a PR
-- Ensure all your changes are complete and tested
-- Claude will analyze the full branch history for the PR description
-- Review the PR description and edit if needed
-- Use when you want to minimize context switching
+### Sử dụng `/commit-push-pr`
+- Dùng khi bạn sẵn sàng tạo PR
+- Đảm bảo tất cả thay đổi đã hoàn chỉnh và được test
+- Claude sẽ phân tích toàn bộ lịch sử nhánh cho mô tả PR
+- Review mô tả PR và chỉnh sửa nếu cần
+- Dùng khi muốn giảm thiểu chuyển đổi ngữ cảnh
 
-### Using `/clean_gone`
-- Run periodically to keep your branch list clean
-- Especially useful after merging multiple PRs
-- Safe to run - only removes branches already deleted remotely
-- Helps maintain a tidy local repository
+### Sử dụng `/clean_gone`
+- Chạy định kỳ để giữ danh sách nhánh sạch sẽ
+- Đặc biệt hữu ích sau khi merge nhiều PR
+- An toàn khi chạy - chỉ xóa nhánh đã bị xóa trên remote
+- Giúp duy trì repository local gọn gàng
 
-## Workflow Integration
+## Tích hợp Quy trình làm việc
 
-### Quick commit workflow:
+### Quy trình commit nhanh:
 ```bash
-# Write code
+# Viết code
 /commit
-# Continue development
+# Tiếp tục phát triển
 ```
 
-### Feature branch workflow:
+### Quy trình nhánh feature:
 ```bash
-# Develop feature across multiple commits
-/commit  # First commit
-# More changes
-/commit  # Second commit
-# Ready to create PR
+# Phát triển feature qua nhiều commit
+/commit  # Commit đầu tiên
+# Thêm thay đổi
+/commit  # Commit thứ hai
+# Sẵn sàng tạo PR
 /commit-push-pr
 ```
 
-### Maintenance workflow:
+### Quy trình bảo trì:
 ```bash
-# After several PRs are merged
+# Sau khi nhiều PR được merge
 /clean_gone
-# Clean workspace ready for next feature
+# Workspace sạch sẽ, sẵn sàng cho feature tiếp theo
 ```
 
-## Requirements
+## Yêu cầu hệ thống
 
-- Git must be installed and configured
-- For `/commit-push-pr`: GitHub CLI (`gh`) must be installed and authenticated
-- Repository must be a git repository with a remote
+- Git phải được cài đặt và cấu hình
+- Cho `/commit-push-pr`: GitHub CLI (`gh`) phải được cài và xác thực
+- Repository phải là git repository có remote
 
-## Troubleshooting
+## Xử lý sự cố
 
-### `/commit` creates empty commit
+### `/commit` tạo commit rỗng
 
-**Issue**: No changes to commit
+**Vấn đề**: Không có thay đổi để commit
 
-**Solution**:
-- Ensure you have unstaged or staged changes
-- Run `git status` to verify changes exist
+**Giải pháp**:
+- Đảm bảo bạn có thay đổi unstaged hoặc staged
+- Chạy `git status` để xác nhận có thay đổi
 
-### `/commit-push-pr` fails to create PR
+### `/commit-push-pr` không tạo được PR
 
-**Issue**: `gh pr create` command fails
+**Vấn đề**: Lệnh `gh pr create` thất bại
 
-**Solution**:
-- Install GitHub CLI: `brew install gh` (macOS) or see [GitHub CLI installation](https://cli.github.com/)
-- Authenticate: `gh auth login`
-- Ensure repository has a GitHub remote
+**Giải pháp**:
+- Cài GitHub CLI: `brew install gh` (macOS) hoặc xem [hướng dẫn cài GitHub CLI](https://cli.github.com/)
+- Xác thực: `gh auth login`
+- Đảm bảo repository có GitHub remote
 
-### `/clean_gone` doesn't find branches
+### `/clean_gone` không tìm thấy nhánh
 
-**Issue**: No branches marked as [gone]
+**Vấn đề**: Không có nhánh nào đánh dấu [gone]
 
-**Solution**:
-- Run `git fetch --prune` to update remote tracking
-- Branches must be deleted from the remote to show as [gone]
+**Giải pháp**:
+- Chạy `git fetch --prune` để cập nhật remote tracking
+- Nhánh phải bị xóa khỏi remote mới hiển thị [gone]
 
-## Tips
+## Mẹo sử dụng
 
-- **Combine with other tools**: Use `/commit` during development, then `/commit-push-pr` when ready
-- **Let Claude draft messages**: The commit message analysis learns from your repo's style
-- **Regular cleanup**: Run `/clean_gone` weekly to maintain a clean branch list
-- **Review before pushing**: Always review the commit message and changes before pushing
+- **Kết hợp các công cụ**: Dùng `/commit` trong quá trình phát triển, rồi `/commit-push-pr` khi sẵn sàng
+- **Để Claude soạn message**: Phân tích commit message học từ phong cách repo của bạn
+- **Dọn dẹp định kỳ**: Chạy `/clean_gone` hàng tuần để giữ danh sách nhánh sạch
+- **Review trước khi push**: Luôn xem lại commit message và thay đổi trước khi push
 
-## Author
+## Tác giả
 
 Anthropic (support@anthropic.com)
 
-## Version
+## Phiên bản
 
 1.0.0

@@ -1,84 +1,89 @@
 #!/bin/bash
 
-# Ralph Loop Setup Script
-# Creates state file for in-session Ralph loop
+# ============================================================
+# FILE: setup-ralph-loop.sh
+# MỤC ĐÍCH: Tạo file trạng thái để khởi tạo vòng lặp Ralph trong phiên
+# CÁCH HOẠT ĐỘNG:
+#   1. Phân tích tham số dòng lệnh (prompt, max-iterations, completion-promise)
+#   2. Tạo file trạng thái .claude/ralph-loop.local.md
+#   3. Xuất thông báo xác nhận
+#   4. Từ đó stop-hook.sh sẽ đọc file này để biết vòng lặp đang hoạt động
+#
+# LUỒNG TỔNG THỂ:
+#   /ralph-loop "prompt" → script này tạo file trạng thái
+#   → Claude làm việc → cố thoát → stop-hook.sh đọc file trạng thái
+#   → chặn thoát → đưa prompt lại → lặp
+# ============================================================
 
 set -euo pipefail
 
-# Parse arguments
-PROMPT_PARTS=()
-MAX_ITERATIONS=0
-COMPLETION_PROMISE="null"
+# --- PHÂN TÍCH THAM SỐ ---
+PROMPT_PARTS=()        # Mảng chứa các phần của prompt
+MAX_ITERATIONS=0       # 0 = không giới hạn
+COMPLETION_PROMISE="null"  # null = không có promise
 
-# Parse options and positional arguments
+# Vòng lặp phân tích tham số dòng lệnh
 while [[ $# -gt 0 ]]; do
   case $1 in
     -h|--help)
       cat << 'HELP_EOF'
-Ralph Loop - Interactive self-referential development loop
+Ralph Loop - Vòng lặp phát triển tự tham chiếu tương tác
 
-USAGE:
-  /ralph-loop [PROMPT...] [OPTIONS]
+CÁCH DÙNG:
+  /ralph-loop [PROMPT...] [TÙY CHỌN]
 
-ARGUMENTS:
-  PROMPT...    Initial prompt to start the loop (can be multiple words without quotes)
+THAM SỐ:
+  PROMPT...    Prompt khởi tạo vòng lặp (có thể nhiều từ không cần ngoặc kép)
 
-OPTIONS:
-  --max-iterations <n>           Maximum iterations before auto-stop (default: unlimited)
-  --completion-promise '<text>'  Promise phrase (USE QUOTES for multi-word)
-  -h, --help                     Show this help message
+TÙY CHỌN:
+  --max-iterations <n>           Số lần lặp tối đa trước khi tự dừng (mặc định: không giới hạn)
+  --completion-promise '<text>'  Cụm từ promise (DÙNG NGOẶC KÉP cho nhiều từ)
+  -h, --help                     Hiển thị trợ giúp này
 
-DESCRIPTION:
-  Starts a Ralph Wiggum loop in your CURRENT session. The stop hook prevents
-  exit and feeds your output back as input until completion or iteration limit.
+MÔ TẢ:
+  Bắt đầu vòng lặp Ralph Wiggum trong phiên HIỆN TẠI. Stop hook ngăn
+  thoát và đưa output của bạn lại làm input cho đến khi hoàn thành hoặc đạt giới hạn.
 
-  To signal completion, you must output: <promise>YOUR_PHRASE</promise>
+  Để báo hiệu hoàn thành, bạn phải xuất: <promise>CỤM_TỪ</promise>
 
-  Use this for:
-  - Interactive iteration where you want to see progress
-  - Tasks requiring self-correction and refinement
-  - Learning how Ralph works
+VÍ DỤ:
+  /ralph-loop Xây API todo --completion-promise 'XONG' --max-iterations 20
+  /ralph-loop --max-iterations 10 Sửa bug xác thực
+  /ralph-loop Refactor lớp cache  (chạy mãi mãi)
+  /ralph-loop --completion-promise 'HOÀN THÀNH' Tạo REST API
 
-EXAMPLES:
-  /ralph-loop Build a todo API --completion-promise 'DONE' --max-iterations 20
-  /ralph-loop --max-iterations 10 Fix the auth bug
-  /ralph-loop Refactor cache layer  (runs forever)
-  /ralph-loop --completion-promise 'TASK COMPLETE' Create a REST API
+DỪNG:
+  Chỉ bằng cách đạt --max-iterations hoặc phát hiện --completion-promise
+  Không có dừng thủ công - Ralph chạy vô hạn theo mặc định!
 
-STOPPING:
-  Only by reaching --max-iterations or detecting --completion-promise
-  No manual stop - Ralph runs infinitely by default!
-
-MONITORING:
-  # View current iteration:
+GIÁM SÁT:
+  # Xem lần lặp hiện tại:
   grep '^iteration:' .claude/ralph-loop.local.md
 
-  # View full state:
+  # Xem toàn bộ trạng thái:
   head -10 .claude/ralph-loop.local.md
 HELP_EOF
       exit 0
       ;;
     --max-iterations)
       if [[ -z "${2:-}" ]]; then
-        echo "❌ Error: --max-iterations requires a number argument" >&2
+        echo "❌ Lỗi: --max-iterations cần tham số số" >&2
         echo "" >&2
-        echo "   Valid examples:" >&2
+        echo "   Ví dụ hợp lệ:" >&2
         echo "     --max-iterations 10" >&2
         echo "     --max-iterations 50" >&2
-        echo "     --max-iterations 0  (unlimited)" >&2
-        echo "" >&2
-        echo "   You provided: --max-iterations (with no number)" >&2
+        echo "     --max-iterations 0  (không giới hạn)" >&2
         exit 1
       fi
       if ! [[ "$2" =~ ^[0-9]+$ ]]; then
-        echo "❌ Error: --max-iterations must be a positive integer or 0, got: $2" >&2
+        echo "❌ Lỗi: --max-iterations phải là số nguyên dương hoặc 0, nhận: $2" >&2
         echo "" >&2
-        echo "   Valid examples:" >&2
+        echo "   Ví dụ hợp lệ:" >&2
         echo "     --max-iterations 10" >&2
         echo "     --max-iterations 50" >&2
-        echo "     --max-iterations 0  (unlimited)" >&2
+        echo "     --max-iterations 0  (không giới hạn)" >&2
         echo "" >&2
-        echo "   Invalid: decimals (10.5), negative numbers (-5), text" >&2
+        echo "   Không hợp lệ: số thập phân (10.5), số âm (-5), chữ" >&2
         exit 1
       fi
       MAX_ITERATIONS="$2"
@@ -86,57 +91,56 @@ HELP_EOF
       ;;
     --completion-promise)
       if [[ -z "${2:-}" ]]; then
-        echo "❌ Error: --completion-promise requires a text argument" >&2
+        echo "❌ Lỗi: --completion-promise cần tham số text" >&2
         echo "" >&2
-        echo "   Valid examples:" >&2
-        echo "     --completion-promise 'DONE'" >&2
-        echo "     --completion-promise 'TASK COMPLETE'" >&2
-        echo "     --completion-promise 'All tests passing'" >&2
+        echo "   Ví dụ hợp lệ:" >&2
+        echo "     --completion-promise 'XONG'" >&2
+        echo "     --completion-promise 'TÁC VỤ HOÀN THÀNH'" >&2
         echo "" >&2
-        echo "   You provided: --completion-promise (with no text)" >&2
-        echo "" >&2
-        echo "   Note: Multi-word promises must be quoted!" >&2
+        echo "   Lưu ý: Promise nhiều từ phải đặt trong ngoặc kép!" >&2
         exit 1
       fi
       COMPLETION_PROMISE="$2"
       shift 2
       ;;
     *)
-      # Non-option argument - collect all as prompt parts
+      # Tham số không phải option → thu thập làm phần prompt
       PROMPT_PARTS+=("$1")
       shift
       ;;
   esac
 done
 
-# Join all prompt parts with spaces
+# Ghép tất cả phần prompt thành một chuỗi
 PROMPT="${PROMPT_PARTS[*]}"
 
-# Validate prompt is non-empty
+# Kiểm tra prompt không rỗng
 if [[ -z "$PROMPT" ]]; then
-  echo "❌ Error: No prompt provided" >&2
+  echo "❌ Lỗi: Không có prompt" >&2
   echo "" >&2
-  echo "   Ralph needs a task description to work on." >&2
+  echo "   Ralph cần mô tả tác vụ để làm việc." >&2
   echo "" >&2
-  echo "   Examples:" >&2
-  echo "     /ralph-loop Build a REST API for todos" >&2
-  echo "     /ralph-loop Fix the auth bug --max-iterations 20" >&2
-  echo "     /ralph-loop --completion-promise 'DONE' Refactor code" >&2
+  echo "   Ví dụ:" >&2
+  echo "     /ralph-loop Xây REST API cho todo" >&2
+  echo "     /ralph-loop Sửa bug xác thực --max-iterations 20" >&2
+  echo "     /ralph-loop --completion-promise 'XONG' Refactor code" >&2
   echo "" >&2
-  echo "   For all options: /ralph-loop --help" >&2
+  echo "   Xem tất cả tùy chọn: /ralph-loop --help" >&2
   exit 1
 fi
 
-# Create state file for stop hook (markdown with YAML frontmatter)
+# --- TẠO FILE TRẠNG THÁI ---
+# File này là "tín hiệu" cho stop-hook.sh biết vòng lặp đang hoạt động
 mkdir -p .claude
 
-# Quote completion promise for YAML if it contains special chars or is not null
+# Đặt completion promise trong ngoặc kép cho YAML nếu chứa ký tự đặc biệt
 if [[ -n "$COMPLETION_PROMISE" ]] && [[ "$COMPLETION_PROMISE" != "null" ]]; then
   COMPLETION_PROMISE_YAML="\"$COMPLETION_PROMISE\""
 else
   COMPLETION_PROMISE_YAML="null"
 fi
 
+# Tạo file trạng thái dạng Markdown với YAML frontmatter
 cat > .claude/ralph-loop.local.md <<EOF
 ---
 active: true
@@ -149,55 +153,55 @@ started_at: "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 $PROMPT
 EOF
 
-# Output setup message
+# --- XUẤT THÔNG BÁO THIẾT LẬP ---
 cat <<EOF
-🔄 Ralph loop activated in this session!
+🔄 Vòng lặp Ralph đã kích hoạt trong phiên này!
 
-Iteration: 1
-Max iterations: $(if [[ $MAX_ITERATIONS -gt 0 ]]; then echo $MAX_ITERATIONS; else echo "unlimited"; fi)
-Completion promise: $(if [[ "$COMPLETION_PROMISE" != "null" ]]; then echo "${COMPLETION_PROMISE//\"/} (ONLY output when TRUE - do not lie!)"; else echo "none (runs forever)"; fi)
+Lần lặp: 1
+Số lần lặp tối đa: $(if [[ $MAX_ITERATIONS -gt 0 ]]; then echo $MAX_ITERATIONS; else echo "không giới hạn"; fi)
+Completion promise: $(if [[ "$COMPLETION_PROMISE" != "null" ]]; then echo "${COMPLETION_PROMISE//\"/} (CHỈ xuất khi ĐÚNG - không được nói dối!)"; else echo "không có (chạy mãi mãi)"; fi)
 
-The stop hook is now active. When you try to exit, the SAME PROMPT will be
-fed back to you. You'll see your previous work in files, creating a
-self-referential loop where you iteratively improve on the same task.
+Stop hook đã hoạt động. Khi bạn cố thoát, CÙNG PROMPT sẽ được
+đưa lại cho bạn. Bạn sẽ thấy công việc trước đó trong file, tạo
+vòng lặp tự tham chiếu nơi bạn cải thiện lặp đi lặp lại cùng tác vụ.
 
-To monitor: head -10 .claude/ralph-loop.local.md
+Để giám sát: head -10 .claude/ralph-loop.local.md
 
-⚠️  WARNING: This loop cannot be stopped manually! It will run infinitely
-    unless you set --max-iterations or --completion-promise.
+⚠️  CẢNH BÁO: Vòng lặp này không thể dừng thủ công! Nó sẽ chạy vô hạn
+    trừ khi bạn đặt --max-iterations hoặc --completion-promise.
 
 🔄
 EOF
 
-# Output the initial prompt if provided
+# Xuất prompt ban đầu nếu có
 if [[ -n "$PROMPT" ]]; then
   echo ""
   echo "$PROMPT"
 fi
 
-# Display completion promise requirements if set
+# Hiển thị yêu cầu completion promise nếu được đặt
 if [[ "$COMPLETION_PROMISE" != "null" ]]; then
   echo ""
   echo "═══════════════════════════════════════════════════════════"
-  echo "CRITICAL - Ralph Loop Completion Promise"
+  echo "QUAN TRỌNG - Completion Promise của vòng lặp Ralph"
   echo "═══════════════════════════════════════════════════════════"
   echo ""
-  echo "To complete this loop, output this EXACT text:"
+  echo "Để hoàn thành vòng lặp, xuất CHÍNH XÁC text này:"
   echo "  <promise>$COMPLETION_PROMISE</promise>"
   echo ""
-  echo "STRICT REQUIREMENTS (DO NOT VIOLATE):"
-  echo "  ✓ Use <promise> XML tags EXACTLY as shown above"
-  echo "  ✓ The statement MUST be completely and unequivocally TRUE"
-  echo "  ✓ Do NOT output false statements to exit the loop"
-  echo "  ✓ Do NOT lie even if you think you should exit"
+  echo "YÊU CẦU NGHIÊM NGẶT (KHÔNG ĐƯỢC VI PHẠM):"
+  echo "  ✓ Dùng tag XML <promise> CHÍNH XÁC như trên"
+  echo "  ✓ Câu phát biểu PHẢI hoàn toàn và rõ ràng là ĐÚNG"
+  echo "  ✓ KHÔNG xuất câu phát biểu sai để thoát vòng lặp"
+  echo "  ✓ KHÔNG nói dối ngay cả khi bạn nghĩ nên thoát"
   echo ""
-  echo "IMPORTANT - Do not circumvent the loop:"
-  echo "  Even if you believe you're stuck, the task is impossible,"
-  echo "  or you've been running too long - you MUST NOT output a"
-  echo "  false promise statement. The loop is designed to continue"
-  echo "  until the promise is GENUINELY TRUE. Trust the process."
+  echo "QUAN TRỌNG - Không phá vỡ vòng lặp:"
+  echo "  Ngay cả khi bạn tin mình bị kẹt, tác vụ không thể,"
+  echo "  hoặc đã chạy quá lâu - bạn KHÔNG ĐƯỢC xuất câu"
+  echo "  promise sai. Vòng lặp được thiết kế để tiếp tục"
+  echo "  cho đến khi promise THỰC SỰ ĐÚNG. Tin vào quy trình."
   echo ""
-  echo "  If the loop should stop, the promise statement will become"
-  echo "  true naturally. Do not force it by lying."
+  echo "  Nếu vòng lặp nên dừng, câu promise sẽ trở thành"
+  echo "  đúng một cách tự nhiên. Không ép buộc bằng cách nói dối."
   echo "═══════════════════════════════════════════════════════════"
 fi

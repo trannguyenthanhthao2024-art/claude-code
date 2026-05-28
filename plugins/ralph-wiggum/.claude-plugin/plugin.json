@@ -1,7 +1,7 @@
 {
   "name": "ralph-wiggum",
   "version": "1.0.0",
-  "description": "Implementation of the Ralph Wiggum technique - continuous self-referential AI loops for interactive iterative development. Run Claude in a while-true loop with the same prompt until task completion.",
+  "description": "Triển khai kỹ thuật Ralph Wiggum - vòng lặp AI tự tham chiếu liên tục cho phát triển lặp tương tác. Chạy Claude trong vòng lặp while-true với cùng một prompt cho đến khi hoàn thành tác vụ.",
   "author": {
     "name": "Daisy Hollman",
     "email": "daisy@anthropic.com"

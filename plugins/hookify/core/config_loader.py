@@ -1,7 +1,32 @@
 #!/usr/bin/env python3
-"""Configuration loader for hookify plugin.
+"""
+============================================================
+FILE: config_loader.py
+MỤC ĐÍCH: Tải và phân tích file cấu hình rule cho plugin hookify
+CÁCH HOẠT ĐỘNG:
+  1. Tìm tất cả file .claude/hookify.*.local.md
+  2. Đọc frontmatter YAML (phần giữa ---) để lấy cấu hình rule
+  3. Đọc body (phần sau ---) để lấy message cảnh báo
+  4. Tạo đối tượng Rule từ dữ liệu đã phân tích
+  5. Lọc rule theo event type và trạng thái enabled
 
-Loads and parses .claude/hookify.*.local.md files.
+CẤU TRÚC FILE RULE (.claude/hookify.*.local.md):
+  ---
+  name: ten-rule
+  enabled: true
+  event: bash          ← Loại sự kiện (bash/file/stop/prompt/all)
+  pattern: "rm -rf"   ← Mẫu regex để khớp
+  action: warn         ← Hành động (warn = cảnh báo, block = chặn)
+  ---
+  ⚠️ Lệnh nguy hiểm!  ← Message hiển thị khi rule khớp
+
+THUẬT NGỮ:
+  - Frontmatter: Metadata YAML ở đầu file Markdown (giữa hai dấu ---)
+  - Rule: Quy tắc - điều kiện + hành động khi điều kiện đúng
+  - Condition: Điều kiện - field + operator + pattern
+  - Dataclass: Lớp dữ liệu Python - tự tạo __init__, __repr__
+  - Glob: Mẫu tìm file (ví dụ: *.md = tất cả file .md)
+============================================================
 """
 
 import os
@@ -14,14 +39,25 @@ from dataclasses import dataclass, field
 
 @dataclass
 class Condition:
-    """A single condition for matching."""
-    field: str  # "command", "new_text", "old_text", "file_path", etc.
-    operator: str  # "regex_match", "contains", "equals", etc.
-    pattern: str  # Pattern to match
+    """
+    Một điều kiện đơn lẻ để khớp (matching).
+    
+    Ví dụ:
+      Condition(field="command", operator="regex_match", pattern="rm -rf")
+      → Kiểm tra xem lệnh bash có chứa "rm -rf" không
+    
+    Thuộc tính:
+      field: Trường cần kiểm tra ("command", "new_text", "file_path"...)
+      operator: Toán tử so sánh ("regex_match", "contains", "equals"...)
+      pattern: Mẫu cần khớp
+    """
+    field: str      # "command", "new_text", "old_text", "file_path"...
+    operator: str   # "regex_match", "contains", "equals"...
+    pattern: str    # Mẫu cần khớp
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> 'Condition':
-        """Create Condition from dict."""
+        """Tạo Condition từ dictionary."""
         return cls(
             field=data.get('field', ''),
             operator=data.get('operator', 'regex_match'),
@@ -31,43 +67,62 @@ class Condition:
 
 @dataclass
 class Rule:
-    """A hookify rule."""
+    """
+    Một quy tắc hookify.
+    
+    Mỗi rule gồm:
+    - Tên (name): Để nhận diện
+    - Sự kiện (event): Khi nào kiểm tra (bash/file/stop/all)
+    - Điều kiện (conditions): Điều kiện để rule khớp
+    - Hành động (action): Làm gì khi khớp (warn/block)
+    - Thông báo (message): Nội dung hiển thị khi khớp
+    
+    Ví dụ:
+      Rule(name="no-rm-rf", event="bash", 
+           conditions=[Condition("command", "regex_match", "rm\\s+-rf")],
+           action="block", message="⚠️ Lệnh rm -rf bị cấm!")
+    """
     name: str
     enabled: bool
-    event: str  # "bash", "file", "stop", "all", etc.
-    pattern: Optional[str] = None  # Simple pattern (legacy)
+    event: str  # "bash", "file", "stop", "all"...
+    pattern: Optional[str] = None           # Mẫu đơn giản (kiểu cũ)
     conditions: List[Condition] = field(default_factory=list)
-    action: str = "warn"  # "warn" or "block" (future)
-    tool_matcher: Optional[str] = None  # Override tool matching
-    message: str = ""  # Message body from markdown
+    action: str = "warn"                    # "warn" hoặc "block"
+    tool_matcher: Optional[str] = None      # Ghi đè tool matching
+    message: str = ""                       # Nội dung message từ markdown
 
     @classmethod
     def from_dict(cls, frontmatter: Dict[str, Any], message: str) -> 'Rule':
-        """Create Rule from frontmatter dict and message body."""
-        # Handle both simple pattern and complex conditions
+        """
+        Tạo Rule từ frontmatter dict và message body.
+        
+        Hỗ trợ 2 kiểu cấu hình:
+        1. Kiểu mới: Danh sách conditions rõ ràng
+        2. Kiểu cũ (legacy): Trường pattern đơn giản
+        """
         conditions = []
 
-        # New style: explicit conditions list
+        # Kiểu mới: danh sách conditions rõ ràng
         if 'conditions' in frontmatter:
             cond_list = frontmatter['conditions']
             if isinstance(cond_list, list):
                 conditions = [Condition.from_dict(c) for c in cond_list]
 
-        # Legacy style: simple pattern field
+        # Kiểu cũ: trường pattern đơn giản
         simple_pattern = frontmatter.get('pattern')
         if simple_pattern and not conditions:
-            # Convert simple pattern to condition
-            # Infer field from event
+            # Chuyển đổi pattern đơn giản thành condition
+            # Suy luận field từ event type
             event = frontmatter.get('event', 'all')
             if event == 'bash':
-                field = 'command'
+                field_name = 'command'
             elif event == 'file':
-                field = 'new_text'
+                field_name = 'new_text'
             else:
-                field = 'content'
+                field_name = 'content'
 
             conditions = [Condition(
-                field=field,
+                field=field_name,
                 operator='regex_match',
                 pattern=simple_pattern
             )]
@@ -85,16 +140,23 @@ class Rule:
 
 
 def extract_frontmatter(content: str) -> tuple[Dict[str, Any], str]:
-    """Extract YAML frontmatter and message body from markdown.
-
-    Returns (frontmatter_dict, message_body).
-
-    Supports multi-line dictionary items in lists by preserving indentation.
+    """
+    Trích xuất YAML frontmatter và message body từ markdown.
+    
+    Tham số:
+      content: Nội dung file markdown
+      
+    Trả về:
+      (frontmatter_dict, message_body)
+      
+    Ví dụ:
+      Input:  "---\\nname: test\\n---\\nHello"
+      Output: ({"name": "test"}, "Hello")
     """
     if not content.startswith('---'):
         return {}, content
 
-    # Split on --- markers
+    # Tách theo dấu --- 
     parts = content.split('---', 2)
     if len(parts) < 3:
         return {}, content
@@ -102,7 +164,7 @@ def extract_frontmatter(content: str) -> tuple[Dict[str, Any], str]:
     frontmatter_text = parts[1]
     message = parts[2].strip()
 
-    # Simple YAML parser that handles indented list items
+    # Parser YAML đơn giản (xử lý list item có indent)
     frontmatter = {}
     lines = frontmatter_text.split('\n')
 
@@ -113,17 +175,17 @@ def extract_frontmatter(content: str) -> tuple[Dict[str, Any], str]:
     in_dict_item = False
 
     for line in lines:
-        # Skip empty lines and comments
+        # Bỏ qua dòng trống và comment
         stripped = line.strip()
         if not stripped or stripped.startswith('#'):
             continue
 
-        # Check indentation level
+        # Kiểm tra mức indent
         indent = len(line) - len(line.lstrip())
 
-        # Top-level key (no indentation or minimal)
+        # Key cấp cao nhất (không indent)
         if indent == 0 and ':' in line and not line.strip().startswith('-'):
-            # Save previous list/dict if any
+            # Lưu list/dict trước đó nếu có
             if in_list and current_key:
                 if in_dict_item and current_dict:
                     current_list.append(current_dict)
@@ -138,12 +200,12 @@ def extract_frontmatter(content: str) -> tuple[Dict[str, Any], str]:
             value = value.strip()
 
             if not value:
-                # Empty value - list or nested structure follows
+                # Giá trị rỗng → list hoặc cấu trúc lồng theo sau
                 current_key = key
                 in_list = True
                 current_list = []
             else:
-                # Simple key-value pair
+                # Cặp key-value đơn giản
                 value = value.strip('"').strip("'")
                 if value.lower() == 'true':
                     value = True
@@ -151,18 +213,17 @@ def extract_frontmatter(content: str) -> tuple[Dict[str, Any], str]:
                     value = False
                 frontmatter[key] = value
 
-        # List item (starts with -)
+        # Item trong list (bắt đầu bằng -)
         elif stripped.startswith('-') and in_list:
-            # Save previous dict item if any
+            # Lưu dict item trước đó nếu có
             if in_dict_item and current_dict:
                 current_list.append(current_dict)
                 current_dict = {}
 
             item_text = stripped[1:].strip()
 
-            # Check if this is an inline dict (key: value on same line)
+            # Kiểm tra inline dict (key: value trên cùng dòng, phân cách bằng dấu phẩy)
             if ':' in item_text and ',' in item_text:
-                # Inline comma-separated dict: "- field: command, operator: regex_match"
                 item_dict = {}
                 for part in item_text.split(','):
                     if ':' in part:
@@ -171,22 +232,21 @@ def extract_frontmatter(content: str) -> tuple[Dict[str, Any], str]:
                 current_list.append(item_dict)
                 in_dict_item = False
             elif ':' in item_text:
-                # Start of multi-line dict item: "- field: command"
+                # Bắt đầu dict item nhiều dòng
                 in_dict_item = True
                 k, v = item_text.split(':', 1)
                 current_dict = {k.strip(): v.strip().strip('"').strip("'")}
             else:
-                # Simple list item
+                # Item list đơn giản
                 current_list.append(item_text.strip('"').strip("'"))
                 in_dict_item = False
 
-        # Continuation of dict item (indented under list item)
+        # Tiếp tục dict item (indent dưới list item)
         elif indent > 2 and in_dict_item and ':' in line:
-            # This is a field of the current dict item
             k, v = stripped.split(':', 1)
             current_dict[k.strip()] = v.strip().strip('"').strip("'")
 
-    # Save final list/dict if any
+    # Lưu list/dict cuối cùng nếu có
     if in_list and current_key:
         if in_dict_item and current_dict:
             current_list.append(current_dict)
@@ -196,17 +256,18 @@ def extract_frontmatter(content: str) -> tuple[Dict[str, Any], str]:
 
 
 def load_rules(event: Optional[str] = None) -> List[Rule]:
-    """Load all hookify rules from .claude directory.
-
-    Args:
-        event: Optional event filter ("bash", "file", "stop", etc.)
-
-    Returns:
-        List of enabled Rule objects matching the event.
+    """
+    Tải tất cả rule hookify từ thư mục .claude.
+    
+    Tham số:
+      event: Bộ lọc sự kiện tùy chọn ("bash", "file", "stop"...)
+      
+    Trả về:
+      Danh sách đối tượng Rule đã bật (enabled) khớp với event.
     """
     rules = []
 
-    # Find all hookify.*.local.md files
+    # Tìm tất cả file hookify.*.local.md
     pattern = os.path.join('.claude', 'hookify.*.local.md')
     files = glob.glob(pattern)
 
@@ -216,36 +277,34 @@ def load_rules(event: Optional[str] = None) -> List[Rule]:
             if not rule:
                 continue
 
-            # Filter by event if specified
+            # Lọc theo event nếu được chỉ định
             if event:
                 if rule.event != 'all' and rule.event != event:
                     continue
 
-            # Only include enabled rules
+            # Chỉ bao gồm rule đã bật
             if rule.enabled:
                 rules.append(rule)
 
         except (IOError, OSError, PermissionError) as e:
-            # File I/O errors - log and continue
-            print(f"Warning: Failed to read {file_path}: {e}", file=sys.stderr)
+            print(f"Cảnh báo: Không đọc được {file_path}: {e}", file=sys.stderr)
             continue
         except (ValueError, KeyError, AttributeError, TypeError) as e:
-            # Parsing errors - log and continue
-            print(f"Warning: Failed to parse {file_path}: {e}", file=sys.stderr)
+            print(f"Cảnh báo: Không phân tích được {file_path}: {e}", file=sys.stderr)
             continue
         except Exception as e:
-            # Unexpected errors - log with type details
-            print(f"Warning: Unexpected error loading {file_path} ({type(e).__name__}): {e}", file=sys.stderr)
+            print(f"Cảnh báo: Lỗi không mong đợi khi tải {file_path} ({type(e).__name__}): {e}", file=sys.stderr)
             continue
 
     return rules
 
 
 def load_rule_file(file_path: str) -> Optional[Rule]:
-    """Load a single rule file.
-
-    Returns:
-        Rule object or None if file is invalid.
+    """
+    Tải một file rule đơn lẻ.
+    
+    Trả về:
+      Đối tượng Rule hoặc None nếu file không hợp lệ.
     """
     try:
         with open(file_path, 'r') as f:
@@ -254,31 +313,29 @@ def load_rule_file(file_path: str) -> Optional[Rule]:
         frontmatter, message = extract_frontmatter(content)
 
         if not frontmatter:
-            print(f"Warning: {file_path} missing YAML frontmatter (must start with ---)", file=sys.stderr)
+            print(f"Cảnh báo: {file_path} thiếu YAML frontmatter (phải bắt đầu bằng ---)", file=sys.stderr)
             return None
 
         rule = Rule.from_dict(frontmatter, message)
         return rule
 
     except (IOError, OSError, PermissionError) as e:
-        print(f"Error: Cannot read {file_path}: {e}", file=sys.stderr)
+        print(f"Lỗi: Không đọc được {file_path}: {e}", file=sys.stderr)
         return None
     except (ValueError, KeyError, AttributeError, TypeError) as e:
-        print(f"Error: Malformed rule file {file_path}: {e}", file=sys.stderr)
+        print(f"Lỗi: File rule không đúng định dạng {file_path}: {e}", file=sys.stderr)
         return None
     except UnicodeDecodeError as e:
-        print(f"Error: Invalid encoding in {file_path}: {e}", file=sys.stderr)
+        print(f"Lỗi: Encoding không hợp lệ trong {file_path}: {e}", file=sys.stderr)
         return None
     except Exception as e:
-        print(f"Error: Unexpected error parsing {file_path} ({type(e).__name__}): {e}", file=sys.stderr)
+        print(f"Lỗi: Lỗi không mong đợi khi phân tích {file_path} ({type(e).__name__}): {e}", file=sys.stderr)
         return None
 
 
-# For testing
+# Để test
 if __name__ == '__main__':
-    import sys
-
-    # Test frontmatter parsing
+    # Test phân tích frontmatter
     test_content = """---
 name: test-rule
 enabled: true
@@ -286,7 +343,7 @@ event: bash
 pattern: "rm -rf"
 ---
 
-⚠️ Dangerous command detected!
+⚠️ Phát hiện lệnh nguy hiểm!
 """
 
     fm, msg = extract_frontmatter(test_content)

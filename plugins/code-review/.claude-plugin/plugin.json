@@ -1,10 +1,9 @@
 {
   "name": "code-review",
-  "description": "Automated code review for pull requests using multiple specialized agents with confidence-based scoring",
+  "description": "Review code tự động cho pull request sử dụng nhiều agent chuyên biệt với điểm tin cậy để lọc false positive",
   "version": "1.0.0",
   "author": {
     "name": "Boris Cherny",
     "email": "boris@anthropic.com"
   }
 }
-

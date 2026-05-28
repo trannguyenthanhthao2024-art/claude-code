@@ -1,5 +1,18 @@
 #!/usr/bin/env bash
 #
+# ============================================================
+# FILE: comment-on-duplicates.sh
+# MỤC ĐÍCH: Đăng comment trên issue GitHub với danh sách issue trùng lặp tiềm năng
+# CÁCH HOẠT ĐỘNG:
+#   1. Đọc số issue gốc từ event payload của GitHub Actions
+#   2. Nhận danh sách issue trùng lặp từ tham số --potential-duplicates
+#   3. Kiểm tra tất cả issue tồn tại
+#   4. Đăng comment liệt kê các issue trùng lặp
+#   5. Thông báo issue sẽ bị đóng sau 3 ngày nếu không phản hồi
+#
+# CÁCH DÙNG: ./comment-on-duplicates.sh --potential-duplicates 456 789 101
+# ============================================================
+#
 # Comments on a GitHub issue with a list of potential duplicates.
 # Usage: ./comment-on-duplicates.sh --potential-duplicates 456 789 101
 #

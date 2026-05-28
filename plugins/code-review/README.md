@@ -1,258 +1,142 @@
-# Code Review Plugin
+# Plugin Code Review (Review Code Tự động)
 
-Automated code review for pull requests using multiple specialized agents with confidence-based scoring to filter false positives.
+<!--
+  THUẬT NGỮ:
+  - Code Review: Quá trình kiểm tra code của người khác trước khi merge
+  - Pull Request (PR): Yêu cầu hợp nhất code từ nhánh feature vào nhánh chính
+  - False Positive: Cảnh báo sai - hệ thống báo lỗi nhưng thực tế không phải lỗi
+  - Confidence Score: Điểm tin cậy - mức độ chắc chắn rằng vấn đề là thật
+  - Agent: Tác tử AI chuyên biệt thực hiện một nhiệm vụ cụ thể
+  - CLAUDE.md: File hướng dẫn/quy tắc cho dự án (giống coding standards)
+  - Git Blame: Lệnh Git xem ai đã viết từng dòng code
+  - Threshold: Ngưỡng - giá trị tối thiểu để được chấp nhận
+  
+  GIẢI THÍCH TỔNG QUAN:
+  Plugin này tự động review code khi bạn tạo PR.
+  Thay vì 1 người review, nó dùng 4 AI agent song song:
+  - 2 agent kiểm tra tuân thủ quy tắc (CLAUDE.md)
+  - 1 agent tìm bug rõ ràng
+  - 1 agent phân tích lịch sử code
+  
+  Mỗi vấn đề được chấm điểm 0-100.
+  Chỉ vấn đề ≥80 điểm mới được báo cáo → giảm cảnh báo sai.
+-->
 
-## Overview
+Review code tự động cho pull request sử dụng nhiều agent chuyên biệt với điểm tin cậy để lọc false positive.
 
-The Code Review Plugin automates pull request review by launching multiple agents in parallel to independently audit changes from different perspectives. It uses confidence scoring to filter out false positives, ensuring only high-quality, actionable feedback is posted.
+## Tổng quan
 
-## Commands
+Plugin Code Review tự động hóa việc review pull request bằng cách khởi chạy nhiều agent song song để kiểm tra thay đổi từ các góc độ khác nhau một cách độc lập. Nó sử dụng điểm tin cậy để lọc false positive, đảm bảo chỉ phản hồi chất lượng cao, có thể hành động được mới được đăng.
+
+## Lệnh
 
 ### `/code-review`
 
-Performs automated code review on a pull request using multiple specialized agents.
+Thực hiện review code tự động trên pull request sử dụng nhiều agent chuyên biệt.
 
-**What it does:**
-1. Checks if review is needed (skips closed, draft, trivial, or already-reviewed PRs)
-2. Gathers relevant CLAUDE.md guideline files from the repository
-3. Summarizes the pull request changes
-4. Launches 4 parallel agents to independently review:
-   - **Agents #1 & #2**: Audit for CLAUDE.md compliance
-   - **Agent #3**: Scan for obvious bugs in changes
-   - **Agent #4**: Analyze git blame/history for context-based issues
-5. Scores each issue 0-100 for confidence level
-6. Filters out issues below 80 confidence threshold
-7. Outputs review (to terminal by default, or as PR comment with `--comment` flag)
+**Cách hoạt động:**
 
-**Usage:**
+<!--
+  GIẢI THÍCH TỪNG BƯỚC:
+  1. Kiểm tra xem PR có cần review không (bỏ qua PR đóng, draft, tầm thường)
+  2. Thu thập file CLAUDE.md (quy tắc dự án)
+  3. Tóm tắt thay đổi trong PR
+  4. Chạy 4 agent SONG SONG (cùng lúc, không chờ nhau):
+     - Agent 1+2: Kiểm tra tuân thủ CLAUDE.md
+     - Agent 3: Tìm bug rõ ràng
+     - Agent 4: Phân tích lịch sử code
+  5. Chấm điểm tin cậy cho mỗi vấn đề (0-100)
+  6. Lọc bỏ vấn đề dưới ngưỡng 80
+  7. Xuất kết quả review
+-->
+
+1. Kiểm tra xem có cần review không (bỏ qua PR đóng, draft, tầm thường, hoặc đã review)
+2. Thu thập file CLAUDE.md hướng dẫn liên quan từ repository
+3. Tóm tắt các thay đổi trong pull request
+4. Khởi chạy 4 agent song song để review độc lập:
+   - **Agent #1 & #2**: Kiểm tra tuân thủ CLAUDE.md
+   - **Agent #3**: Quét tìm bug rõ ràng trong thay đổi
+   - **Agent #4**: Phân tích git blame/lịch sử để tìm vấn đề dựa trên ngữ cảnh
+5. Chấm điểm mỗi vấn đề 0-100 về mức tin cậy
+6. Lọc bỏ vấn đề dưới ngưỡng 80
+7. Xuất review (ra terminal mặc định, hoặc comment PR với flag `--comment`)
+
+**Cách dùng:**
 ```bash
 /code-review [--comment]
 ```
 
-**Options:**
-- `--comment`: Post the review as a comment on the pull request (default: outputs to terminal only)
+**Tùy chọn:**
+- `--comment`: Đăng review dưới dạng comment trên PR (mặc định: chỉ xuất ra terminal)
 
-**Example workflow:**
+**Ví dụ:**
 ```bash
-# On a PR branch, run locally (outputs to terminal):
+# Trên nhánh PR, chạy local (xuất ra terminal):
 /code-review
 
-# Post review as PR comment:
+# Đăng review dưới dạng comment PR:
 /code-review --comment
-
-# Claude will:
-# - Launch 4 review agents in parallel
-# - Score each issue for confidence
-# - Output issues ≥80 confidence (to terminal or PR depending on flag)
-# - Skip if no high-confidence issues found
 ```
 
-**Features:**
-- Multiple independent agents for comprehensive review
-- Confidence-based scoring reduces false positives (threshold: 80)
-- CLAUDE.md compliance checking with explicit guideline verification
-- Bug detection focused on changes (not pre-existing issues)
-- Historical context analysis via git blame
-- Automatic skipping of closed, draft, or already-reviewed PRs
-- Links directly to code with full SHA and line ranges
+**Tính năng:**
+- Nhiều agent độc lập cho review toàn diện
+- Điểm tin cậy giảm false positive (ngưỡng: 80)
+- Kiểm tra tuân thủ CLAUDE.md với xác minh quy tắc cụ thể
+- Phát hiện bug tập trung vào thay đổi (không phải vấn đề có sẵn)
+- Phân tích ngữ cảnh lịch sử qua git blame
+- Tự động bỏ qua PR đóng, draft, hoặc đã review
+- Link trực tiếp đến code với SHA đầy đủ và phạm vi dòng
 
-**Review comment format:**
-```markdown
-## Code review
+**Thang điểm tin cậy:**
+- **0**: Không tin cậy, false positive
+- **25**: Hơi tin cậy, có thể là thật
+- **50**: Tin cậy vừa, thật nhưng nhỏ
+- **75**: Rất tin cậy, thật và quan trọng
+- **100**: Hoàn toàn chắc chắn, chắc chắn là thật
 
-Found 3 issues:
+**False positive được lọc:**
+- Vấn đề có sẵn không phải do PR tạo ra
+- Code trông giống bug nhưng không phải
+- Nitpick quá chi tiết
+- Vấn đề linter sẽ bắt
+- Vấn đề chất lượng chung (trừ khi trong CLAUDE.md)
+- Vấn đề có lint ignore comment
 
-1. Missing error handling for OAuth callback (CLAUDE.md says "Always handle OAuth errors")
+## Cài đặt
 
-https://github.com/owner/repo/blob/abc123.../src/auth.ts#L67-L72
-
-2. Memory leak: OAuth state not cleaned up (bug due to missing cleanup in finally block)
-
-https://github.com/owner/repo/blob/abc123.../src/auth.ts#L88-L95
-
-3. Inconsistent naming pattern (src/conventions/CLAUDE.md says "Use camelCase for functions")
-
-https://github.com/owner/repo/blob/abc123.../src/utils.ts#L23-L28
-```
-
-**Confidence scoring:**
-- **0**: Not confident, false positive
-- **25**: Somewhat confident, might be real
-- **50**: Moderately confident, real but minor
-- **75**: Highly confident, real and important
-- **100**: Absolutely certain, definitely real
-
-**False positives filtered:**
-- Pre-existing issues not introduced in PR
-- Code that looks like a bug but isn't
-- Pedantic nitpicks
-- Issues linters will catch
-- General quality issues (unless in CLAUDE.md)
-- Issues with lint ignore comments
-
-## Installation
-
-This plugin is included in the Claude Code repository. The command is automatically available when using Claude Code.
+Plugin này đã có sẵn trong kho mã nguồn Claude Code. Lệnh tự động khả dụng khi sử dụng Claude Code.
 
 ## Best Practices
 
-### Using `/code-review`
-- Maintain clear CLAUDE.md files for better compliance checking
-- Trust the 80+ confidence threshold - false positives are filtered
-- Run on all non-trivial pull requests
-- Review agent findings as a starting point for human review
-- Update CLAUDE.md based on recurring review patterns
+### Sử dụng `/code-review`
+- Duy trì file CLAUDE.md rõ ràng để kiểm tra tuân thủ tốt hơn
+- Tin tưởng ngưỡng 80+ - false positive đã được lọc
+- Chạy trên tất cả PR không tầm thường
+- Xem kết quả agent như điểm khởi đầu cho review của người
+- Cập nhật CLAUDE.md dựa trên pattern review lặp lại
 
-### When to use
-- All pull requests with meaningful changes
-- PRs touching critical code paths
-- PRs from multiple contributors
-- PRs where guideline compliance matters
+### Khi nào nên dùng
+- Tất cả PR có thay đổi có ý nghĩa
+- PR chạm vào đường dẫn code quan trọng
+- PR từ nhiều người đóng góp
+- PR cần tuân thủ quy tắc
 
-### When not to use
-- Closed or draft PRs (automatically skipped anyway)
-- Trivial automated PRs (automatically skipped)
-- Urgent hotfixes requiring immediate merge
-- PRs already reviewed (automatically skipped)
+### Khi nào KHÔNG nên dùng
+- PR đóng hoặc draft (tự động bỏ qua)
+- PR tự động tầm thường (tự động bỏ qua)
+- Hotfix khẩn cấp cần merge ngay
+- PR đã được review (tự động bỏ qua)
 
-## Workflow Integration
+## Yêu cầu
 
-### Standard PR review workflow:
-```bash
-# Create PR with changes
-# Run local review (outputs to terminal)
-/code-review
+- Git repository với tích hợp GitHub
+- GitHub CLI (`gh`) đã cài và xác thực
+- File CLAUDE.md (tùy chọn nhưng khuyến nghị cho kiểm tra quy tắc)
 
-# Review the automated feedback
-# Make any necessary fixes
-
-# Optionally post as PR comment
-/code-review --comment
-
-# Merge when ready
-```
-
-### As part of CI/CD:
-```bash
-# Trigger on PR creation or update
-# Use --comment flag to post review comments
-/code-review --comment
-# Skip if review already exists
-```
-
-## Requirements
-
-- Git repository with GitHub integration
-- GitHub CLI (`gh`) installed and authenticated
-- CLAUDE.md files (optional but recommended for guideline checking)
-
-## Troubleshooting
-
-### Review takes too long
-
-**Issue**: Agents are slow on large PRs
-
-**Solution**:
-- Normal for large changes - agents run in parallel
-- 4 independent agents ensure thoroughness
-- Consider splitting large PRs into smaller ones
-
-### Too many false positives
-
-**Issue**: Review flags issues that aren't real
-
-**Solution**:
-- Default threshold is 80 (already filters most false positives)
-- Make CLAUDE.md more specific about what matters
-- Consider if the flagged issue is actually valid
-
-### No review comment posted
-
-**Issue**: `/code-review` runs but no comment appears
-
-**Solution**:
-Check if:
-- PR is closed (reviews skipped)
-- PR is draft (reviews skipped)
-- PR is trivial/automated (reviews skipped)
-- PR already has review (reviews skipped)
-- No issues scored ≥80 (no comment needed)
-
-### Link formatting broken
-
-**Issue**: Code links don't render correctly in GitHub
-
-**Solution**:
-Links must follow this exact format:
-```
-https://github.com/owner/repo/blob/[full-sha]/path/file.ext#L[start]-L[end]
-```
-- Must use full SHA (not abbreviated)
-- Must use `#L` notation
-- Must include line range with at least 1 line of context
-
-### GitHub CLI not working
-
-**Issue**: `gh` commands fail
-
-**Solution**:
-- Install GitHub CLI: `brew install gh` (macOS) or see [GitHub CLI installation](https://cli.github.com/)
-- Authenticate: `gh auth login`
-- Verify repository has GitHub remote
-
-## Tips
-
-- **Write specific CLAUDE.md files**: Clear guidelines = better reviews
-- **Include context in PRs**: Helps agents understand intent
-- **Use confidence scores**: Issues ≥80 are usually correct
-- **Iterate on guidelines**: Update CLAUDE.md based on patterns
-- **Review automatically**: Set up as part of PR workflow
-- **Trust the filtering**: Threshold prevents noise
-
-## Configuration
-
-### Adjusting confidence threshold
-
-The default threshold is 80. To adjust, modify the command file at `commands/code-review.md`:
-```markdown
-Filter out any issues with a score less than 80.
-```
-
-Change `80` to your preferred threshold (0-100).
-
-### Customizing review focus
-
-Edit `commands/code-review.md` to add or modify agent tasks:
-- Add security-focused agents
-- Add performance analysis agents
-- Add accessibility checking agents
-- Add documentation quality checks
-
-## Technical Details
-
-### Agent architecture
-- **2x CLAUDE.md compliance agents**: Redundancy for guideline checks
-- **1x bug detector**: Focused on obvious bugs in changes only
-- **1x history analyzer**: Context from git blame and history
-- **Nx confidence scorers**: One per issue for independent scoring
-
-### Scoring system
-- Each issue independently scored 0-100
-- Scoring considers evidence strength and verification
-- Threshold (default 80) filters low-confidence issues
-- For CLAUDE.md issues: verifies guideline explicitly mentions it
-
-### GitHub integration
-Uses `gh` CLI for:
-- Viewing PR details and diffs
-- Fetching repository data
-- Reading git blame and history
-- Posting review comments
-
-## Author
+## Tác giả
 
 Boris Cherny (boris@anthropic.com)
 
-## Version
+## Phiên bản
 
 1.0.0

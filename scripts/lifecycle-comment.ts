@@ -1,7 +1,23 @@
 #!/usr/bin/env bun
 
-// Posts a comment when a lifecycle label is applied to an issue,
-// giving the author a heads-up and a chance to respond before auto-close.
+/**
+ * ============================================================
+ * FILE: lifecycle-comment.ts
+ * MỤC ĐÍCH: Đăng comment khi nhãn vòng đời được gắn vào issue
+ * CÁCH HOẠT ĐỘNG:
+ *   1. Đọc nhãn vừa được gắn từ biến môi trường
+ *   2. Tìm entry tương ứng trong lifecycle config
+ *   3. Đăng comment thông báo cho tác giả issue
+ *   4. Cho họ cơ hội phản hồi trước khi bị tự động đóng
+ * 
+ * VÍ DỤ:
+ *   Nhãn "needs-info" được gắn → Comment: "Cần thêm thông tin...
+ *   Issue sẽ bị đóng sau 7 ngày nếu không có hoạt động."
+ * ============================================================
+ */
+
+// Đăng comment khi nhãn vòng đời được gắn vào issue,
+// cho tác giả biết và có cơ hội phản hồi trước khi tự động đóng.
 
 import { lifecycle } from "./issue-lifecycle.ts";
 

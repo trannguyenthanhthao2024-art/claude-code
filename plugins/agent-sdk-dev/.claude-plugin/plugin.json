@@ -1,6 +1,6 @@
 {
   "name": "agent-sdk-dev",
-  "description": "Claude Agent SDK Development Plugin",
+  "description": "Plugin phát triển Claude Agent SDK - tạo và kiểm tra ứng dụng Agent SDK",
   "version": "1.0.0",
   "author": {
     "name": "Ashwin Bhat",

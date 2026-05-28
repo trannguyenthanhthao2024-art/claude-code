@@ -1,29 +1,58 @@
 #!/usr/bin/env bun
 
+/**
+ * ============================================================
+ * FILE: auto-close-duplicates.ts
+ * MỤC ĐÍCH: Tự động đóng các issue trùng lặp trên GitHub
+ * CÁCH HOẠT ĐỘNG:
+ *   1. Lấy danh sách issue đang mở (tạo > 3 ngày trước)
+ *   2. Kiểm tra xem issue có comment "possible duplicate" từ bot không
+ *   3. Nếu có comment duplicate > 3 ngày VÀ không có hoạt động sau đó:
+ *      → Tự động đóng issue với lý do "duplicate"
+ *   4. Nếu tác giả đã 👎 comment duplicate → bỏ qua (họ không đồng ý)
+ * 
+ * ĐIỀU KIỆN ĐỂ TỰ ĐÓNG:
+ *   - Issue mở > 3 ngày
+ *   - Có comment "possible duplicate" từ bot > 3 ngày
+ *   - Không có comment nào SAU comment duplicate
+ *   - Tác giả KHÔNG 👎 comment duplicate
+ * 
+ * CHẠY BỞI: GitHub Actions workflow (tự động hàng ngày)
+ * ============================================================
+ */
+
 declare global {
   var process: {
     env: Record<string, string | undefined>;
   };
 }
 
+// Cấu trúc dữ liệu GitHub Issue
 interface GitHubIssue {
-  number: number;
-  title: string;
-  user: { id: number };
-  created_at: string;
+  number: number;      // Số issue (#123)
+  title: string;       // Tiêu đề
+  user: { id: number }; // Người tạo
+  created_at: string;  // Ngày tạo
 }
 
+// Cấu trúc comment trên issue
 interface GitHubComment {
-  id: number;
-  body: string;
-  created_at: string;
-  user: { type: string; id: number };
+  id: number;           // ID comment
+  body: string;         // Nội dung
+  created_at: string;   // Ngày tạo
+  user: { type: string; id: number }; // Người viết (Bot hoặc User)
 }
 
+// Cấu trúc reaction (emoji) trên comment
 interface GitHubReaction {
-  user: { id: number };
-  content: string;
+  user: { id: number };  // Người react
+  content: string;       // Loại reaction (+1, -1, heart...)
 }
+
+/**
+ * Gọi GitHub API.
+ * Đây là hàm tiện ích dùng chung cho tất cả request đến GitHub.
+ */
 
 async function githubRequest<T>(endpoint: string, token: string, method: string = 'GET', body?: any): Promise<T> {
   const response = await fetch(`https://api.github.com${endpoint}`, {

@@ -1,313 +1,166 @@
-# PR Review Toolkit
+# PR Review Toolkit (Bộ công cụ Review Pull Request)
 
-A comprehensive collection of specialized agents for thorough pull request review, covering code comments, test coverage, error handling, type design, code quality, and code simplification.
+<!--
+  THUẬT NGỮ:
+  - PR (Pull Request): Yêu cầu hợp nhất code - cách đề xuất thay đổi code
+  - Code Review: Quá trình kiểm tra code trước khi merge
+  - Test Coverage: Độ phủ test - bao nhiêu % code được test kiểm tra
+  - Error Handling: Xử lý lỗi - cách code phản ứng khi có lỗi xảy ra
+  - Silent Failure: Lỗi im lặng - lỗi xảy ra nhưng không ai biết (nguy hiểm!)
+  - Type Design: Thiết kế kiểu dữ liệu - cách định nghĩa cấu trúc dữ liệu
+  - Refactoring: Tái cấu trúc - viết lại code cho tốt hơn mà không đổi chức năng
+  - Edge Case: Trường hợp biên - tình huống đặc biệt, ít xảy ra
+  - Invariant: Bất biến - điều kiện luôn đúng trong suốt vòng đời đối tượng
+  
+  GIẢI THÍCH TỔNG QUAN:
+  Plugin này có 6 AI agent, mỗi agent chuyên về một khía cạnh review:
+  1. comment-analyzer: Kiểm tra comment có chính xác không
+  2. pr-test-analyzer: Kiểm tra test có đủ không
+  3. silent-failure-hunter: Tìm lỗi im lặng (catch rỗng, swallow error)
+  4. type-design-analyzer: Đánh giá thiết kế kiểu dữ liệu
+  5. code-reviewer: Review code tổng quát
+  6. code-simplifier: Đề xuất đơn giản hóa code
+-->
 
-## Overview
+Bộ sưu tập agent chuyên biệt toàn diện cho review pull request kỹ lưỡng, bao gồm comment code, độ phủ test, xử lý lỗi, thiết kế type, chất lượng code, và đơn giản hóa code.
 
-This plugin bundles 6 expert review agents that each focus on a specific aspect of code quality. Use them individually for targeted reviews or together for comprehensive PR analysis.
+## Tổng quan
 
-## Agents
+Plugin này gói 6 agent review chuyên gia, mỗi agent tập trung vào một khía cạnh cụ thể của chất lượng code. Dùng riêng lẻ cho review có mục tiêu hoặc kết hợp cho phân tích PR toàn diện.
 
-### 1. comment-analyzer
-**Focus**: Code comment accuracy and maintainability
+## Các Agent
 
-**Analyzes:**
-- Comment accuracy vs actual code
-- Documentation completeness
-- Comment rot and technical debt
-- Misleading or outdated comments
+### 1. comment-analyzer (Phân tích Comment)
+**Tập trung**: Độ chính xác và khả năng bảo trì của comment
 
-**When to use:**
-- After adding documentation
-- Before finalizing PRs with comment changes
-- When reviewing existing comments
+**Phân tích:**
+- Comment có đúng với code thực tế không
+- Tài liệu có đầy đủ không
+- Comment cũ/lỗi thời (comment rot)
+- Comment gây hiểu lầm
 
-**Triggers:**
-```
-"Check if the comments are accurate"
-"Review the documentation I added"
-"Analyze comments for technical debt"
-```
+### 2. pr-test-analyzer (Phân tích Test)
+**Tập trung**: Chất lượng và độ đầy đủ của test coverage
 
-### 2. pr-test-analyzer
-**Focus**: Test coverage quality and completeness
+**Phân tích:**
+- Coverage hành vi vs coverage dòng
+- Lỗ hổng nghiêm trọng trong test
+- Chất lượng và độ bền test
+- Edge case và điều kiện lỗi
 
-**Analyzes:**
-- Behavioral vs line coverage
-- Critical gaps in test coverage
-- Test quality and resilience
-- Edge cases and error conditions
+### 3. silent-failure-hunter (Săn Lỗi Im lặng)
+**Tập trung**: Xử lý lỗi và lỗi im lặng
 
-**When to use:**
-- After creating a PR
-- When adding new functionality
-- To verify test thoroughness
+<!--
+  GIẢI THÍCH "SILENT FAILURE":
+  Đây là loại bug NGUY HIỂM NHẤT vì:
+  - Lỗi xảy ra nhưng KHÔNG AI BIẾT
+  - Ví dụ: catch block rỗng → lỗi bị nuốt, app tiếp tục chạy sai
+  - Ví dụ: API trả lỗi nhưng code dùng giá trị mặc định → dữ liệu sai
+  
+  Agent này tìm những pattern nguy hiểm như:
+  - try { ... } catch(e) { } ← catch rỗng, nuốt lỗi!
+  - .catch(() => null) ← Promise lỗi bị bỏ qua!
+  - if (error) return defaultValue ← Lỗi bị che giấu!
+-->
 
-**Triggers:**
-```
-"Check if the tests are thorough"
-"Review test coverage for this PR"
-"Are there any critical test gaps?"
-```
+**Phân tích:**
+- Lỗi im lặng trong catch block
+- Xử lý lỗi không đầy đủ
+- Hành vi fallback không phù hợp
+- Thiếu log lỗi
 
-### 3. silent-failure-hunter
-**Focus**: Error handling and silent failures
+### 4. type-design-analyzer (Phân tích Thiết kế Type)
+**Tập trung**: Chất lượng thiết kế type và bất biến
 
-**Analyzes:**
-- Silent failures in catch blocks
-- Inadequate error handling
-- Inappropriate fallback behavior
-- Missing error logging
+**Đánh giá (thang 1-10):**
+- Đóng gói type (encapsulation)
+- Biểu diễn bất biến (invariant expression)
+- Tính hữu ích của type
+- Thực thi bất biến (invariant enforcement)
 
-**When to use:**
-- After implementing error handling
-- When reviewing try/catch blocks
-- Before finalizing PRs with error handling
+### 5. code-reviewer (Review Code Tổng quát)
+**Tập trung**: Review code theo quy tắc dự án
 
-**Triggers:**
-```
-"Review the error handling"
-"Check for silent failures"
-"Analyze catch blocks in this PR"
-```
+**Phân tích:**
+- Tuân thủ CLAUDE.md
+- Vi phạm style
+- Phát hiện bug
+- Vấn đề chất lượng code
 
-### 4. type-design-analyzer
-**Focus**: Type design quality and invariants
+### 6. code-simplifier (Đơn giản hóa Code)
+**Tập trung**: Đơn giản hóa và refactoring code
 
-**Analyzes:**
-- Type encapsulation (rated 1-10)
-- Invariant expression (rated 1-10)
-- Type usefulness (rated 1-10)
-- Invariant enforcement (rated 1-10)
+**Phân tích:**
+- Độ rõ ràng và dễ đọc
+- Phức tạp không cần thiết
+- Code và abstraction thừa
+- Code quá compact hoặc "clever"
 
-**When to use:**
-- When introducing new types
-- During PR creation with data models
-- When refactoring type designs
+## Cách sử dụng
 
-**Triggers:**
-```
-"Review the UserAccount type design"
-"Analyze type design in this PR"
-"Check if this type has strong invariants"
-```
+### Dùng Agent riêng lẻ
 
-### 5. code-reviewer
-**Focus**: General code review for project guidelines
-
-**Analyzes:**
-- CLAUDE.md compliance
-- Style violations
-- Bug detection
-- Code quality issues
-
-**When to use:**
-- After writing or modifying code
-- Before committing changes
-- Before creating pull requests
-
-**Triggers:**
-```
-"Review my recent changes"
-"Check if everything looks good"
-"Review this code before I commit"
-```
-
-### 6. code-simplifier
-**Focus**: Code simplification and refactoring
-
-**Analyzes:**
-- Code clarity and readability
-- Unnecessary complexity and nesting
-- Redundant code and abstractions
-- Consistency with project standards
-- Overly compact or clever code
-
-**When to use:**
-- After writing or modifying code
-- After passing code review
-- When code works but feels complex
-
-**Triggers:**
-```
-"Simplify this code"
-"Make this clearer"
-"Refine this implementation"
-```
-
-**Note**: This agent preserves functionality while improving code structure and maintainability.
-
-## Usage Patterns
-
-### Individual Agent Usage
-
-Simply ask questions that match an agent's focus area, and Claude will automatically trigger the appropriate agent:
+Chỉ cần hỏi câu hỏi phù hợp, Claude tự kích hoạt agent đúng:
 
 ```
-"Can you check if the tests cover all edge cases?"
-→ Triggers pr-test-analyzer
+"Kiểm tra test có cover hết edge case không?"
+→ Kích hoạt pr-test-analyzer
 
-"Review the error handling in the API client"
-→ Triggers silent-failure-hunter
+"Review xử lý lỗi trong API client"
+→ Kích hoạt silent-failure-hunter
 
-"I've added documentation - is it accurate?"
-→ Triggers comment-analyzer
+"Comment tôi thêm có chính xác không?"
+→ Kích hoạt comment-analyzer
 ```
 
-### Comprehensive PR Review
-
-For thorough PR review, ask for multiple aspects:
+### Review PR toàn diện
 
 ```
-"I'm ready to create this PR. Please:
+"Tôi sẵn sàng tạo PR. Hãy:
 1. Review test coverage
-2. Check for silent failures
-3. Verify code comments are accurate
-4. Review any new types
-5. General code review"
+2. Kiểm tra lỗi im lặng
+3. Xác minh comment chính xác
+4. Review type mới
+5. Review code tổng quát"
 ```
 
-This will trigger all relevant agents to analyze different aspects of your PR.
+## Quy trình khuyến nghị
 
-### Proactive Review
+<!--
+  GIẢI THÍCH QUY TRÌNH:
+  Đây là thứ tự tối ưu để review code:
+  1. Viết code → review tổng quát (bắt lỗi lớn)
+  2. Sửa lỗi → kiểm tra error handling (đảm bảo lỗi được xử lý)
+  3. Viết test → kiểm tra coverage (đảm bảo test đủ)
+  4. Viết doc → kiểm tra comment (đảm bảo doc chính xác)
+  5. Review pass → đơn giản hóa (polish code cho đẹp)
+  6. Tạo PR
+-->
 
-Claude may proactively use these agents based on context:
+1. Viết code → **code-reviewer**
+2. Sửa vấn đề → **silent-failure-hunter** (nếu có error handling)
+3. Thêm test → **pr-test-analyzer**
+4. Viết tài liệu → **comment-analyzer**
+5. Review pass → **code-simplifier** (đánh bóng)
+6. Tạo PR
 
-- **After writing code** → code-reviewer
-- **After adding docs** → comment-analyzer
-- **Before creating PR** → Multiple agents as appropriate
-- **After adding types** → type-design-analyzer
+## Mẹo sử dụng
 
-## Installation
+- **Cụ thể**: Nhắm agent cụ thể cho review có mục tiêu
+- **Chủ động**: Chạy TRƯỚC khi tạo PR, không phải sau
+- **Ưu tiên**: Sửa vấn đề nghiêm trọng trước
+- **Lặp lại**: Chạy lại sau khi sửa để xác nhận
+- **Không lạm dụng**: Tập trung vào code đã thay đổi
 
-Install from your personal marketplace:
-
-```bash
-/plugins
-# Find "pr-review-toolkit"
-# Install
-```
-
-Or add manually to settings if needed.
-
-## Agent Details
-
-### Confidence Scoring
-
-Agents provide confidence scores for their findings:
-
-**comment-analyzer**: Identifies issues with high confidence in accuracy checks
-
-**pr-test-analyzer**: Rates test gaps 1-10 (10 = critical, must add)
-
-**silent-failure-hunter**: Flags severity of error handling issues
-
-**type-design-analyzer**: Rates 4 dimensions on 1-10 scale
-
-**code-reviewer**: Scores issues 0-100 (91-100 = critical)
-
-**code-simplifier**: Identifies complexity and suggests simplifications
-
-### Output Formats
-
-All agents provide structured, actionable output:
-- Clear issue identification
-- Specific file and line references
-- Explanation of why it's a problem
-- Suggestions for improvement
-- Prioritized by severity
-
-## Best Practices
-
-### When to Use Each Agent
-
-**Before Committing:**
-- code-reviewer (general quality)
-- silent-failure-hunter (if changed error handling)
-
-**Before Creating PR:**
-- pr-test-analyzer (test coverage check)
-- comment-analyzer (if added/modified comments)
-- type-design-analyzer (if added/modified types)
-- code-reviewer (final sweep)
-
-**After Passing Review:**
-- code-simplifier (improve clarity and maintainability)
-
-**During PR Review:**
-- Any agent for specific concerns raised
-- Targeted re-review after fixes
-
-### Running Multiple Agents
-
-You can request multiple agents to run in parallel or sequentially:
-
-**Parallel** (faster):
-```
-"Run pr-test-analyzer and comment-analyzer in parallel"
-```
-
-**Sequential** (when one informs the other):
-```
-"First review test coverage, then check code quality"
-```
-
-## Tips
-
-- **Be specific**: Target specific agents for focused review
-- **Use proactively**: Run before creating PRs, not after
-- **Address critical issues first**: Agents prioritize findings
-- **Iterate**: Run again after fixes to verify
-- **Don't over-use**: Focus on changed code, not entire codebase
-
-## Troubleshooting
-
-### Agent Not Triggering
-
-**Issue**: Asked for review but agent didn't run
-
-**Solution**:
-- Be more specific in your request
-- Mention the agent type explicitly
-- Reference the specific concern (e.g., "test coverage")
-
-### Agent Analyzing Wrong Files
-
-**Issue**: Agent reviewing too much or wrong files
-
-**Solution**:
-- Specify which files to focus on
-- Reference the PR number or branch
-- Mention "recent changes" or "git diff"
-
-## Integration with Workflow
-
-This plugin works great with:
-- **build-validator**: Run build/tests before review
-- **Project-specific agents**: Combine with your custom agents
-
-**Recommended workflow:**
-1. Write code → **code-reviewer**
-2. Fix issues → **silent-failure-hunter** (if error handling)
-3. Add tests → **pr-test-analyzer**
-4. Document → **comment-analyzer**
-5. Review passes → **code-simplifier** (polish)
-6. Create PR
-
-## Contributing
-
-Found issues or have suggestions? These agents are maintained in:
-- User agents: `~/.claude/agents/`
-- Project agents: `.claude/agents/` in claude-cli-internal
-
-## License
-
-MIT
-
-## Author
+## Tác giả
 
 Daisy (daisy@anthropic.com)
 
+## Phiên bản
+
+1.0.0
+
 ---
 
-**Quick Start**: Just ask for review and the right agent will trigger automatically!
+**Bắt đầu nhanh**: Chỉ cần yêu cầu review và agent phù hợp sẽ tự kích hoạt!

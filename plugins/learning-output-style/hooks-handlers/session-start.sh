@@ -1,7 +1,21 @@
 #!/usr/bin/env bash
 
-# Output the learning mode instructions as additionalContext
-# This combines the unshipped Learning output style with explanatory functionality
+# ============================================================
+# FILE: session-start.sh
+# MỤC ĐÍCH: Xuất hướng dẫn chế độ học tập dưới dạng additionalContext
+# CÁCH HOẠT ĐỘNG:
+#   - Khi phiên Claude bắt đầu, hook SessionStart gọi script này
+#   - Script xuất JSON chứa hướng dẫn cho chế độ học tập tương tác
+#   - Claude đọc hướng dẫn → biết cần yêu cầu người dùng viết code
+#     tại các điểm quyết định quan trọng
+# GHI CHÚ: Kết hợp kiểu Learning (chưa phát hành) với chức năng Explanatory
+# ============================================================
+
+# Xuất hướng dẫn chế độ học tập dưới dạng JSON
+# Nội dung JSON hướng dẫn Claude:
+# 1. Yêu cầu người dùng viết 5-10 dòng code tại điểm quyết định
+# 2. Tập trung vào logic nghiệp vụ, không phải boilerplate
+# 3. Cung cấp insight giáo dục trước/sau khi viết code
 
 cat << 'EOF'
 {

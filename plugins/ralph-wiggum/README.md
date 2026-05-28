@@ -1,179 +1,214 @@
-# Ralph Wiggum Plugin
+# Plugin Ralph Wiggum (Vòng lặp AI tự lặp)
 
-Implementation of the Ralph Wiggum technique for iterative, self-referential AI development loops in Claude Code.
+<!--
+  THUẬT NGỮ:
+  - Self-referential loop: Vòng lặp tự tham chiếu - AI xem lại kết quả trước đó của chính nó
+  - Iteration: Lần lặp - mỗi lần AI chạy lại cùng một tác vụ
+  - Stop hook: Móc sự kiện dừng - chặn Claude thoát để tiếp tục vòng lặp
+  - Completion promise: Lời hứa hoàn thành - cụm từ đặc biệt báo hiệu tác vụ đã xong
+  - Transcript: Bản ghi hội thoại - lịch sử tất cả tin nhắn trong phiên
+  - Frontmatter: Metadata ở đầu file (giữa hai dấu ---)
+  
+  GIẢI THÍCH TỔNG QUAN:
+  Hãy tưởng tượng bạn giao cho AI một bài tập:
+  "Xây dựng REST API cho todo app"
+  
+  Bình thường: AI làm 1 lần → xong (có thể chưa hoàn hảo)
+  Với Ralph: AI làm → kiểm tra → thấy lỗi → sửa → kiểm tra lại → ... 
+             cho đến khi THỰC SỰ hoàn thành
+  
+  Giống như khi bạn viết bài luận:
+  - Viết bản nháp 1 → đọc lại → sửa → bản nháp 2 → đọc lại → sửa → ...
+  - Cho đến khi hài lòng
+  
+  Tên "Ralph Wiggum" lấy từ nhân vật trong The Simpsons,
+  thể hiện triết lý: kiên trì lặp đi lặp lại cho đến khi thành công.
+-->
 
-## What is Ralph?
+Triển khai kỹ thuật Ralph Wiggum cho vòng lặp phát triển AI lặp đi lặp lại, tự tham chiếu trong Claude Code.
 
-Ralph is a development methodology based on continuous AI agent loops. As Geoffrey Huntley describes it: **"Ralph is a Bash loop"** - a simple `while true` that repeatedly feeds an AI agent a prompt file, allowing it to iteratively improve its work until completion.
+## Ralph là gì?
 
-The technique is named after Ralph Wiggum from The Simpsons, embodying the philosophy of persistent iteration despite setbacks.
+Ralph là phương pháp phát triển dựa trên vòng lặp AI agent liên tục. Như Geoffrey Huntley mô tả: **"Ralph là một vòng lặp Bash"** - một `while true` đơn giản liên tục đưa prompt cho AI agent, cho phép nó cải thiện công việc lặp đi lặp lại cho đến khi hoàn thành.
 
-### Core Concept
+Kỹ thuật được đặt tên theo Ralph Wiggum từ The Simpsons, thể hiện triết lý kiên trì lặp lại bất chấp thất bại.
 
-This plugin implements Ralph using a **Stop hook** that intercepts Claude's exit attempts:
+### Khái niệm cốt lõi
+
+<!--
+  GIẢI THÍCH KỸ THUẬT:
+  
+  Plugin này KHÔNG dùng vòng lặp bash bên ngoài.
+  Thay vào đó, nó dùng "Stop hook" - chặn Claude thoát:
+  
+  1. Bạn gõ /ralph-loop "Tạo API"
+  2. Claude bắt đầu làm việc
+  3. Claude nghĩ đã xong → cố thoát
+  4. Stop hook CHẶN việc thoát
+  5. Stop hook đưa CÙNG prompt lại cho Claude
+  6. Claude thấy code đã viết trước đó → tiếp tục cải thiện
+  7. Lặp lại cho đến khi thực sự hoàn thành
+  
+  "Tự tham chiếu" nghĩa là:
+  - Claude KHÔNG nhận output cũ làm input
+  - Claude nhìn thấy FILE đã thay đổi và lịch sử Git
+  - Mỗi lần lặp, Claude đọc code đã viết → biết cần sửa gì
+-->
+
+Plugin này triển khai Ralph sử dụng **Stop hook** chặn Claude thoát:
 
 ```bash
-# You run ONCE:
-/ralph-loop "Your task description" --completion-promise "DONE"
+# Bạn chạy MỘT LẦN:
+/ralph-loop "Mô tả tác vụ" --completion-promise "XONG"
 
-# Then Claude Code automatically:
-# 1. Works on the task
-# 2. Tries to exit
-# 3. Stop hook blocks exit
-# 4. Stop hook feeds the SAME prompt back
-# 5. Repeat until completion
+# Sau đó Claude Code tự động:
+# 1. Làm việc trên tác vụ
+# 2. Cố thoát
+# 3. Stop hook chặn thoát
+# 4. Stop hook đưa CÙNG prompt lại
+# 5. Lặp lại cho đến khi hoàn thành
 ```
 
-The loop happens **inside your current session** - you don't need external bash loops. The Stop hook in `hooks/stop-hook.sh` creates the self-referential feedback loop by blocking normal session exit.
+Vòng lặp xảy ra **bên trong phiên hiện tại** - bạn không cần vòng lặp bash bên ngoài. Stop hook trong `hooks/stop-hook.sh` tạo vòng lặp phản hồi tự tham chiếu bằng cách chặn thoát phiên bình thường.
 
-This creates a **self-referential feedback loop** where:
-- The prompt never changes between iterations
-- Claude's previous work persists in files
-- Each iteration sees modified files and git history
-- Claude autonomously improves by reading its own past work in files
+Điều này tạo ra **vòng lặp phản hồi tự tham chiếu** trong đó:
+- Prompt không bao giờ thay đổi giữa các lần lặp
+- Công việc trước đó của Claude vẫn tồn tại trong file
+- Mỗi lần lặp thấy file đã sửa đổi và lịch sử Git
+- Claude tự cải thiện bằng cách đọc công việc trước đó trong file
 
-## Quick Start
+## Bắt đầu nhanh
 
 ```bash
-/ralph-loop "Build a REST API for todos. Requirements: CRUD operations, input validation, tests. Output <promise>COMPLETE</promise> when done." --completion-promise "COMPLETE" --max-iterations 50
+/ralph-loop "Xây dựng REST API cho todo. Yêu cầu: thao tác CRUD, validation input, test. Xuất <promise>HOÀN THÀNH</promise> khi xong." --completion-promise "HOÀN THÀNH" --max-iterations 50
 ```
 
-Claude will:
-- Implement the API iteratively
-- Run tests and see failures
-- Fix bugs based on test output
-- Iterate until all requirements met
-- Output the completion promise when done
+Claude sẽ:
+- Triển khai API lặp đi lặp lại
+- Chạy test và thấy lỗi
+- Sửa bug dựa trên output test
+- Lặp cho đến khi đáp ứng tất cả yêu cầu
+- Xuất completion promise khi xong
 
-## Commands
+## Các lệnh
 
 ### /ralph-loop
 
-Start a Ralph loop in your current session.
+Bắt đầu vòng lặp Ralph trong phiên hiện tại.
 
-**Usage:**
+**Cách dùng:**
 ```bash
 /ralph-loop "<prompt>" --max-iterations <n> --completion-promise "<text>"
 ```
 
-**Options:**
-- `--max-iterations <n>` - Stop after N iterations (default: unlimited)
-- `--completion-promise <text>` - Phrase that signals completion
+**Tùy chọn:**
+- `--max-iterations <n>` - Dừng sau N lần lặp (mặc định: không giới hạn)
+- `--completion-promise <text>` - Cụm từ báo hiệu hoàn thành
 
 ### /cancel-ralph
 
-Cancel the active Ralph loop.
+Hủy vòng lặp Ralph đang hoạt động.
 
-**Usage:**
+**Cách dùng:**
 ```bash
 /cancel-ralph
 ```
 
-## Prompt Writing Best Practices
+## Best Practices viết Prompt
 
-### 1. Clear Completion Criteria
+### 1. Tiêu chí hoàn thành rõ ràng
 
-❌ Bad: "Build a todo API and make it good."
+❌ Xấu: "Xây API todo và làm cho tốt."
 
-✅ Good:
+✅ Tốt:
 ```markdown
-Build a REST API for todos.
+Xây dựng REST API cho todo.
 
-When complete:
-- All CRUD endpoints working
-- Input validation in place
-- Tests passing (coverage > 80%)
-- README with API docs
-- Output: <promise>COMPLETE</promise>
+Khi hoàn thành:
+- Tất cả endpoint CRUD hoạt động
+- Validation input đã triển khai
+- Test pass (coverage > 80%)
+- README với tài liệu API
+- Xuất: <promise>HOÀN THÀNH</promise>
 ```
 
-### 2. Incremental Goals
+### 2. Mục tiêu tăng dần
 
-❌ Bad: "Create a complete e-commerce platform."
+❌ Xấu: "Tạo nền tảng thương mại điện tử hoàn chỉnh."
 
-✅ Good:
+✅ Tốt:
 ```markdown
-Phase 1: User authentication (JWT, tests)
-Phase 2: Product catalog (list/search, tests)
-Phase 3: Shopping cart (add/remove, tests)
+Giai đoạn 1: Xác thực người dùng (JWT, test)
+Giai đoạn 2: Danh mục sản phẩm (list/search, test)
+Giai đoạn 3: Giỏ hàng (thêm/xóa, test)
 
-Output <promise>COMPLETE</promise> when all phases done.
+Xuất <promise>HOÀN THÀNH</promise> khi tất cả giai đoạn xong.
 ```
 
-### 3. Self-Correction
+### 3. Tự sửa lỗi
 
-❌ Bad: "Write code for feature X."
+❌ Xấu: "Viết code cho tính năng X."
 
-✅ Good:
+✅ Tốt:
 ```markdown
-Implement feature X following TDD:
-1. Write failing tests
-2. Implement feature
-3. Run tests
-4. If any fail, debug and fix
-5. Refactor if needed
-6. Repeat until all green
-7. Output: <promise>COMPLETE</promise>
+Triển khai tính năng X theo TDD:
+1. Viết test thất bại
+2. Triển khai tính năng
+3. Chạy test
+4. Nếu có test fail, debug và sửa
+5. Refactor nếu cần
+6. Lặp lại cho đến khi tất cả xanh
+7. Xuất: <promise>HOÀN THÀNH</promise>
 ```
 
-### 4. Escape Hatches
+### 4. Cơ chế thoát an toàn
 
-Always use `--max-iterations` as a safety net to prevent infinite loops on impossible tasks:
+Luôn dùng `--max-iterations` làm lưới an toàn để ngăn vòng lặp vô hạn:
 
 ```bash
-# Recommended: Always set a reasonable iteration limit
-/ralph-loop "Try to implement feature X" --max-iterations 20
-
-# In your prompt, include what to do if stuck:
-# "After 15 iterations, if not complete:
-#  - Document what's blocking progress
-#  - List what was attempted
-#  - Suggest alternative approaches"
+# Khuyến nghị: Luôn đặt giới hạn lần lặp hợp lý
+/ralph-loop "Thử triển khai tính năng X" --max-iterations 20
 ```
 
-**Note**: The `--completion-promise` uses exact string matching, so you cannot use it for multiple completion conditions (like "SUCCESS" vs "BLOCKED"). Always rely on `--max-iterations` as your primary safety mechanism.
+## Triết lý
 
-## Philosophy
+### 1. Lặp > Hoàn hảo
+Không cần hoàn hảo ngay lần đầu. Để vòng lặp tinh chỉnh công việc.
 
-Ralph embodies several key principles:
+### 2. Thất bại là Dữ liệu
+Thất bại có thể dự đoán và mang thông tin. Dùng chúng để điều chỉnh prompt.
 
-### 1. Iteration > Perfection
-Don't aim for perfect on first try. Let the loop refine the work.
+### 3. Kỹ năng Người vận hành quan trọng
+Thành công phụ thuộc vào viết prompt tốt, không chỉ có model tốt.
 
-### 2. Failures Are Data
-"Deterministically bad" means failures are predictable and informative. Use them to tune prompts.
+### 4. Kiên trì chiến thắng
+Tiếp tục thử cho đến khi thành công. Vòng lặp xử lý logic retry tự động.
 
-### 3. Operator Skill Matters
-Success depends on writing good prompts, not just having a good model.
+## Khi nào nên dùng Ralph
 
-### 4. Persistence Wins
-Keep trying until success. The loop handles retry logic automatically.
+**Phù hợp cho:**
+- Tác vụ rõ ràng với tiêu chí thành công cụ thể
+- Tác vụ cần lặp và tinh chỉnh (ví dụ: làm test pass)
+- Dự án greenfield (mới từ đầu) khi bạn có thể rời đi
+- Tác vụ có kiểm tra tự động (test, linter)
 
-## When to Use Ralph
+**Không phù hợp cho:**
+- Tác vụ cần phán đoán con người hoặc quyết định thiết kế
+- Thao tác một lần
+- Tác vụ không có tiêu chí thành công rõ ràng
+- Debug production (dùng debug có mục tiêu thay thế)
 
-**Good for:**
-- Well-defined tasks with clear success criteria
-- Tasks requiring iteration and refinement (e.g., getting tests to pass)
-- Greenfield projects where you can walk away
-- Tasks with automatic verification (tests, linters)
+## Kết quả thực tế
 
-**Not good for:**
-- Tasks requiring human judgment or design decisions
-- One-shot operations
-- Tasks with unclear success criteria
-- Production debugging (use targeted debugging instead)
+- Tạo thành công 6 repository qua đêm trong hackathon Y Combinator
+- Một hợp đồng $50k hoàn thành với $297 chi phí API
+- Tạo toàn bộ ngôn ngữ lập trình ("cursed") trong 3 tháng
 
-## Real-World Results
+## Tìm hiểu thêm
 
-- Successfully generated 6 repositories overnight in Y Combinator hackathon testing
-- One $50k contract completed for $297 in API costs
-- Created entire programming language ("cursed") over 3 months using this approach
-
-## Learn More
-
-- Original technique: https://ghuntley.com/ralph/
+- Kỹ thuật gốc: https://ghuntley.com/ralph/
 - Ralph Orchestrator: https://github.com/mikeyobrien/ralph-orchestrator
 
-## For Help
+## Trợ giúp
 
-Run `/help` in Claude Code for detailed command reference and examples.
+Chạy `/help` trong Claude Code để xem tham chiếu lệnh chi tiết và ví dụ.

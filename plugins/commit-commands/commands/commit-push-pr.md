@@ -1,20 +1,38 @@
 ---
 allowed-tools: Bash(git checkout --branch:*), Bash(git add:*), Bash(git status:*), Bash(git push:*), Bash(git commit:*), Bash(gh pr create:*)
-description: Commit, push, and open a PR
+description: Commit, push, và mở một Pull Request
 ---
 
-## Context
+<!--
+  GIẢI THÍCH CHO NGƯỜI MỚI:
+  
+  Lệnh này thực hiện QUY TRÌNH HOÀN CHỈNH từ code → PR:
+  1. Tạo nhánh mới (nếu đang ở main - vì không nên commit trực tiếp vào main)
+  2. Commit thay đổi
+  3. Push lên GitHub
+  4. Tạo Pull Request
+  
+  allowed-tools liệt kê TẤT CẢ lệnh Git/GitHub mà Claude được phép dùng:
+  - git checkout --branch: Tạo nhánh mới
+  - git add: Stage file
+  - git status: Xem trạng thái
+  - git push: Đẩy code lên server
+  - git commit: Lưu commit
+  - gh pr create: Tạo Pull Request (cần GitHub CLI)
+-->
 
-- Current git status: !`git status`
-- Current git diff (staged and unstaged changes): !`git diff HEAD`
-- Current branch: !`git branch --show-current`
+## Ngữ cảnh (Context)
 
-## Your task
+- Trạng thái Git hiện tại: !`git status`
+- Diff hiện tại (thay đổi staged và unstaged): !`git diff HEAD`
+- Nhánh hiện tại: !`git branch --show-current`
 
-Based on the above changes:
+## Nhiệm vụ của bạn
 
-1. Create a new branch if on main
-2. Create a single commit with an appropriate message
-3. Push the branch to origin
-4. Create a pull request using `gh pr create`
-5. You have the capability to call multiple tools in a single response. You MUST do all of the above in a single message. Do not use any other tools or do anything else. Do not send any other text or messages besides these tool calls.
+Dựa trên các thay đổi ở trên:
+
+1. Tạo nhánh mới nếu đang ở main
+2. Tạo một commit duy nhất với message phù hợp
+3. Push nhánh lên origin
+4. Tạo pull request bằng `gh pr create`
+5. Bạn có khả năng gọi nhiều công cụ trong một phản hồi. Bạn PHẢI thực hiện tất cả các bước trên trong một tin nhắn duy nhất. Không sử dụng công cụ khác hoặc làm bất cứ điều gì khác. Không gửi bất kỳ văn bản hoặc tin nhắn nào ngoài các tool call này.

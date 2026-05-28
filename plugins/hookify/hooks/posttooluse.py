@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
-"""PostToolUse hook executor for hookify plugin.
-
-This script is called by Claude Code after a tool executes.
-It reads .claude/hookify.*.local.md files and evaluates rules.
+"""
+============================================================
+FILE: posttooluse.py
+MỤC ĐÍCH: Hook PostToolUse - chạy SAU KHI Claude sử dụng công cụ
+CÁCH HOẠT ĐỘNG:
+  Giống pretooluse.py nhưng chạy SAU khi tool đã thực thi.
+  Dùng để kiểm tra KẾT QUẢ của tool (ví dụ: file vừa ghi có vi phạm rule không)
+  
+  Khác biệt với PreToolUse:
+  - PreToolUse: Chặn TRƯỚC khi tool chạy (ngăn ngừa)
+  - PostToolUse: Cảnh báo SAU khi tool đã chạy (phát hiện)
+============================================================
 """
 
 import os
 import sys
 import json
 
-# CRITICAL: Add plugin root to Python path for imports
+# QUAN TRỌNG: Thêm thư mục gốc plugin vào Python path
 PLUGIN_ROOT = os.environ.get('CLAUDE_PLUGIN_ROOT')
 if PLUGIN_ROOT:
     parent_dir = os.path.dirname(PLUGIN_ROOT)
@@ -22,18 +30,18 @@ try:
     from hookify.core.config_loader import load_rules
     from hookify.core.rule_engine import RuleEngine
 except ImportError as e:
-    error_msg = {"systemMessage": f"Hookify import error: {e}"}
+    error_msg = {"systemMessage": f"Lỗi import Hookify: {e}"}
     print(json.dumps(error_msg), file=sys.stdout)
     sys.exit(0)
 
 
 def main():
-    """Main entry point for PostToolUse hook."""
+    """Điểm vào chính cho hook PostToolUse."""
     try:
-        # Read input from stdin
+        # Đọc input từ stdin
         input_data = json.load(sys.stdin)
 
-        # Determine event type based on tool
+        # Xác định loại sự kiện dựa trên tool
         tool_name = input_data.get('tool_name', '')
         event = None
         if tool_name == 'Bash':
@@ -41,24 +49,24 @@ def main():
         elif tool_name in ['Edit', 'Write', 'MultiEdit']:
             event = 'file'
 
-        # Load rules
+        # Tải rule
         rules = load_rules(event=event)
 
-        # Evaluate rules
+        # Đánh giá rule
         engine = RuleEngine()
         result = engine.evaluate_rules(rules, input_data)
 
-        # Always output JSON (even if empty)
+        # Luôn xuất JSON
         print(json.dumps(result), file=sys.stdout)
 
     except Exception as e:
         error_output = {
-            "systemMessage": f"Hookify error: {str(e)}"
+            "systemMessage": f"Lỗi Hookify: {str(e)}"
         }
         print(json.dumps(error_output), file=sys.stdout)
 
     finally:
-        # ALWAYS exit 0
+        # LUÔN exit 0
         sys.exit(0)
 
 

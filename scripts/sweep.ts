@@ -1,5 +1,25 @@
 #!/usr/bin/env bun
 
+/**
+ * ============================================================
+ * FILE: sweep.ts
+ * MỤC ĐÍCH: Quét và dọn dẹp issue cũ không hoạt động
+ * CÁCH HOẠT ĐỘNG:
+ *   1. markStale(): Tìm issue không hoạt động > N ngày → gắn nhãn "stale"
+ *   2. closeExpired(): Tìm issue có nhãn vòng đời quá hạn → đóng
+ * 
+ * LOGIC:
+ *   - Issue không hoạt động 14 ngày → gắn "stale"
+ *   - Issue có nhãn "stale" thêm 14 ngày nữa → đóng
+ *   - Issue có nhãn "needs-info" 7 ngày không phản hồi → đóng
+ *   - Issue có ≥10 👍 → KHÔNG BAO GIỜ bị đóng tự động
+ *   - Issue có người được assign → KHÔNG bị đánh dấu stale
+ *   - Issue có comment từ người (không phải bot) sau nhãn → bỏ qua
+ * 
+ * CHẠY BỞI: GitHub Actions (hàng ngày)
+ * ============================================================
+ */
+
 import { lifecycle, STALE_UPVOTE_THRESHOLD } from "./issue-lifecycle.ts";
 
 // --

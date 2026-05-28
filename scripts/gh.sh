@@ -1,6 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# ============================================================
+# FILE: gh.sh
+# MỤC ĐÍCH: Wrapper an toàn cho GitHub CLI (gh)
+# CÁCH HOẠT ĐỘNG:
+#   - Chỉ cho phép một số lệnh cụ thể (issue view, issue list, search issues, label list)
+#   - Chỉ cho phép một số flag cụ thể (--comments, --state, --limit, --label)
+#   - Tự động scope về repository hiện tại (không thể truy cập repo khác)
+#   - Ngăn chặn injection qua search query (cấm repo:, org:, user:)
+#
+# TẠI SAO CẦN WRAPPER NÀY?
+#   Khi Claude Code chạy lệnh gh, cần giới hạn quyền:
+#   - Không cho phép tạo/xóa issue (chỉ xem)
+#   - Không cho phép truy cập repo khác
+#   - Không cho phép flag nguy hiểm
+#
+# CÁCH DÙNG:
+#   ./scripts/gh.sh issue view 123
+#   ./scripts/gh.sh issue list --state open --limit 20
+#   ./scripts/gh.sh search issues "search query" --limit 10
+#   ./scripts/gh.sh label list --limit 100
+# ============================================================
+
 # Wrapper around gh CLI that only allows specific subcommands and flags.
 # All commands are scoped to the current repository via GH_REPO or GITHUB_REPOSITORY.
 #
